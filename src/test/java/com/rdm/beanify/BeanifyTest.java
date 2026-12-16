@@ -1,0 +1,105 @@
+package com.rdm.beanify;
+
+import com.rdm.beanify.decorator.Beverage;
+import com.rdm.beanify.decorator.BeverageFactory;
+import com.rdm.beanify.model.*;
+import com.rdm.beanify.payment.BeanifyPayPayment;
+import com.rdm.beanify.payment.CardPayment;
+import com.rdm.beanify.payment.CashPayment;
+import com.rdm.beanify.service.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BeanifyTest {
+
+    @BeforeEach
+    void clearCart() {
+        Cart.get().clear();
+    }
+
+    @Test
+    void decoratorCalculatesPriceCaloriesAndTags() {
+        MenuItem latte = MenuRepository.byId("latte"); // base 120 TL, 150 kcal, 1 shot, WHOLE milk
+        CoffeeConfig config = CoffeeConfig.of(latte)
+                .size(Size.LARGE)              // +25 TL, +80 kcal
+                .milk(MilkType.OAT)            // +10 TL, +50 kcal
+                .shots(2)                      // +12 TL, +5 kcal (+1 ekstra shot)
+                .syrup(Syrup.CARAMEL, 2)       // +16 TL, +50 kcal
+                .sweetness(Sweetness.HIGH)     // +0 TL,  +35 kcal
+                .extra(Extra.CREAM, true)      // +10 TL, +50 kcal
+                .extra(Extra.CINNAMON, true)   // +0 TL,  +3 kcal
+                .build();
+
+        Beverage beverage = BeverageFactory.create(config);
+        assertEquals(193.0, beverage.price(), 0.001);
+        assertEquals(423, beverage.calories());
+        assertTrue(beverage.tags().containsAll(List.of(
+                "Büyük Boy", "Yulaf Sütü", "+1 Shot", "Karamel x2", "Çok Tatlı", "Krema", "Tarçın")));
+    }
+
+    @Test
+    void builderAndToBuilderProduceEqualOrModifiedImmutableConfigs() {
+        MenuItem cap = MenuRepository.byId("cappuccino");
+        CoffeeConfig c1 = CoffeeConfig.of(cap).milk(MilkType.ALMOND).syrup(Syrup.VANILLA, 1).build();
+        CoffeeConfig c2 = c1.toBuilder().build();
+        assertEquals(c1, c2);
+        assertEquals(c1.hashCode(), c2.hashCode());
+
+        CoffeeConfig c3 = c1.toBuilder().size(Size.SMALL).build();
+        assertNotEquals(c1, c3);
+        assertEquals(Size.MEDIUM, c1.size());
+        assertEquals(Size.SMALL, c3.size());
+    }
+
+    @Test
+    void cartMergesIdenticalConfigsAndAppliesDiscounts() {
+        AtomicInteger events = new AtomicInteger();
+        Cart.get().addListener(events::incrementAndGet);
+
+        CoffeeConfig cfg = CoffeeConfig.defaultFor(MenuRepository.byId("americano")); // 100 base + 15 medium = 115
+        Cart.get().add(cfg, 1);
+        Cart.get().add(cfg, 2);
+
+        assertEquals(1, Cart.get().items().size());
+        assertEquals(3, Cart.get().count());
+        assertEquals(300.0, Cart.get().baseTotal(), 0.001);
+        assertEquals(45.0, Cart.get().extrasTotal(), 0.001);
+        assertEquals(345.0, Cart.get().subtotal(), 0.001);
+
+        Discount d = DiscountService.find("hosgeldin25").orElseThrow();
+        Cart.get().applyDiscount(d);
+        assertEquals(25.0, Cart.get().discountAmount(), 0.001);
+        assertEquals(320.0, Cart.get().total(), 0.001);
+        assertTrue(events.get() >= 3);
+    }
+
+    @Test
+    void paymentStrategiesValidateAndComputeMultipliers() {
+        assertTrue(CardPayment.isValid("4242 4242 4242 4242"));
+        assertFalse(CardPayment.isValid("4242 4242 4242 4243"));
+        assertFalse(new CardPayment("1234").pay(100).success());
+        assertTrue(new CardPayment("4242424242424242").pay(100).success());
+        assertTrue(new CashPayment().pay(100).success());
+        assertEquals(2, new BeanifyPayPayment().pointMultiplier());
+    }
+
+    @Test
+    void orderStatusTransitionsFollowStateLifecycle() {
+        CoffeeConfig cfg = CoffeeConfig.defaultFor(MenuRepository.byId("espresso"));
+        Order order = OrderService.get().place(List.of(new CartItem(cfg, 1)), 105, "Nakit (Kasada)");
+
+        assertEquals(OrderStatus.RECEIVED, order.status());
+        OrderService.get().advance(order);
+        assertEquals(OrderStatus.PREPARING, order.status());
+        OrderService.get().advance(order);
+        assertEquals(OrderStatus.READY, order.status());
+        OrderService.get().advance(order);
+        assertEquals(OrderStatus.DELIVERED, order.status());
+        assertTrue(order.status().isFinal());
+    }
+}

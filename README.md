@@ -1,0 +1,76 @@
+# Beanify — Özelleştirilebilir Kahve Sipariş ve Yönetim Sistemi
+
+Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu temalı, özelleştirilebilir kahve sipariş ve barista yönetim uygulaması.
+
+## Özellikler
+
+1. **Ana Sayfa & Menü Kataloğu**
+   - Kategori filtreleme (*Tüm Kahveler, Espresso, Latte, Soğuk Kahveler, Özel Tarifler*) ve anlık arama
+   - Şube seçimi, çalışma durumu rozeti ve uygulama içi toast bildirimleri
+   - Vektörel Java2D kahve görselleri, tek tıkla standart ekleme (`+`) veya karta tıklayarak özelleştirme
+   - Sağ panelde canlı güncellenen mini sepet (*Ara Toplam, Ekstra Ücretler, Toplam*)
+2. **Kahve Özelleştirme Atölyesi (Core Feature)**
+   - **Boyut seçimi:** `S (250ml)`, `M (350ml)`, `L (450ml)`
+   - **Süt seçeneği:** Tam Yağlı, Yulaf Sütü, Badem Sütü, Laktozsuz, Sütsüz
+   - **Espresso / Matcha Shot:** `1–4` shot arası artırma/azaltma
+   - **Şuruplar & Soslar:** Vanilya, Karamel ve Fındık şurubu pompa kontrolü (`0–4`)
+   - **Tatlılık Derecesi & Ekstralar:** Tarçın, Krema, Çikolata Sosu, Ekstra Buz
+   - **Canlı Katmanlı Bardak Önizlemesi:** Seçilen malzemelere göre bardak boyutu, katmanlar, buz küpleri ve tarçın tanecikleri anlık çizilir; fiyat ve kalori (`kcal`) canlı hesaplanır
+3. **Sepetim & Ödeme Sayfası**
+   - Sepetteki özelleştirilmiş kahveleri görüntüleme, adet değiştirme, **Düzenle** ile tekrar atölyede açma veya silme
+   - İndirim kodu desteği (`BEANIFY10`, `OGRENCI15`, `HOSGELDIN25`)
+   - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı), **Nakit (Kasada)**, **Beanify Pay / QR** (2x sadakat puanı)
+4. **Sipariş Takip & Barista Paneli**
+   - 4 adımlı canlı durum çubuğu (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve teslimat QR kodu
+   - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
+5. **Profilim & Ayarlar**
+   - Sadakat puanı ilerleme çubuğu ve sipariş geçmişi tablosu
+   - Şube, bildirim ve barista simülasyon hızı ayarları
+
+## Kullanılan Tasarım Desenleri (Design Patterns)
+
+| Desen | Sınıflar | Amaç |
+|---|---|---|
+| **Decorator** | `Beverage`, `BaseBeverage`, `BeverageDecorator`, `SizeDecorator`, `MilkDecorator`, `ShotDecorator`, `SyrupDecorator`, `SweetnessDecorator`, `ExtraDecorator` | Kahve üzerine eklenen her özelleştirmenin fiyat, kalori ve etiket bilgisini dinamik olarak sarmalaması |
+| **Builder** | `CoffeeConfig`, `CoffeeConfig.Builder` | Çok parametreli kahve konfigürasyonunun adım adım ve *immutable* (değiştirilemez) olarak üretilmesi; `toBuilder()` ile sepetteki ürünün düzenlenmesi |
+| **Factory** | `BeverageFactory` | `CoffeeConfig` nesnesini uygun `BeverageDecorator` zincirine dönüştürme |
+| **Strategy** | `PaymentMethod` (`CardPayment`, `CashPayment`, `BeanifyPayPayment`), `Discount` | Ödeme ve indirim hesaplama algoritmalarının çalışma zamanında seçilmesi |
+| **Observer** | `Cart`, `OrderService`, `AppSettings` | Sepet, sipariş durumu veya ayarlar değiştiğinde tüm ekranların otomatik güncellenmesi |
+| **Singleton** | `Cart`, `OrderService`, `AppSettings` | Uygulama genelinde tekil sepet, sipariş kuyruğu ve ayar yönetimi |
+| **State** | `OrderStatus` | Sipariş yaşam döngüsü geçişlerinin ve barista aksiyon etiketlerinin durum bazlı yönetimi |
+
+## Gereksinimler
+
+- **Java 21+**
+- **Apache Maven 3.8+**
+
+## Çalıştırma
+
+```bash
+# Testleri çalıştır
+mvn test
+
+# Uygulamayı doğrudan Maven ile başlat
+mvn compile exec:java
+
+# Çalıştırılabilir (fat/shaded) JAR üret ve başlat
+mvn package
+java -jar target/beanify.jar
+```
+
+## Proje Yapısı
+
+```text
+src/main/java/com/rdm/beanify/
+├── App.java                     # Giriş noktası
+├── model/                       # Veri modelleri, CoffeeConfig (Builder), OrderStatus (State)
+├── decorator/                   # Beverage & özelleştirme Decorator sınıfları + BeverageFactory
+├── payment/                     # Ödeme Strategy sınıfları (Luhn kart doğrulama dahil)
+├── service/                     # Cart, OrderService, DiscountService, MenuRepository, AppSettings
+└── ui/
+    ├── Theme.java               # FlatLaf koyu kahve teması ve renk paleti
+    ├── MainFrame.java           # Ana pencere, navigasyon ve barista zamanlayıcısı
+    ├── Sidebar.java             # Sol menü ve kullanıcı puan kartı
+    ├── components/              # Java2D özel bileşenler (LayeredCupView, CoffeePainter, StatusStepper, QrView, Toast...)
+    └── pages/                   # MenuPage, CustomizePage, CheckoutPage, TrackingPage, BaristaPage, ProfilePage, SettingsPage
+```
