@@ -24,12 +24,12 @@ public final class OrderService {
 
     private void seedDemoOrders() {
         CoffeeConfig icedLatte = CoffeeConfig.of(MenuRepository.byId("iced_latte")).size(Size.LARGE).build();
-        Order o1 = new Order(nextNumber++, List.of(new CartItem(icedLatte, 1)), 155, "Nakit (Kasada)", false);
+        Order o1 = new Order(nextNumber++, List.of(new CartItem(icedLatte, 1)), 155, "Nakit (Kasada)", false, "", "Misafir");
         o1.setStatus(OrderStatus.PREPARING);
         orders.add(o1);
 
         CoffeeConfig mocha = CoffeeConfig.of(MenuRepository.byId("mocha")).extra(Extra.CREAM, true).build();
-        orders.add(new Order(nextNumber++, List.of(new CartItem(mocha, 1)), 160, "Beanify Pay / QR", false));
+        orders.add(new Order(nextNumber++, List.of(new CartItem(mocha, 1)), 160, "Beanify Pay / QR", false, "", "Misafir"));
     }
 
     public void addListener(Consumer<Order> l) { listeners.add(l); }
@@ -37,7 +37,10 @@ public final class OrderService {
     private void fire(Order o) { new ArrayList<>(listeners).forEach(l -> l.accept(o)); }
 
     public Order place(List<CartItem> items, double total, String paymentName) {
-        Order order = new Order(nextNumber++, items, total, paymentName, true);
+        User u = AuthService.get().currentUser();
+        String email = u != null ? u.email() : "";
+        String name = u != null ? u.name() : "";
+        Order order = new Order(nextNumber++, items, total, paymentName, true, email, name);
         orders.add(order);
         fire(order);
         return order;
@@ -61,9 +64,13 @@ public final class OrderService {
 
     public List<Order> all() { return Collections.unmodifiableList(orders); }
 
+    /** Aktif oturumdaki kullanıcının siparişlerini yeniden eskiye sıralar. */
     public List<Order> customerOrders() {
-        return orders.stream().filter(Order::isCustomerOrder)
-                .sorted(Comparator.comparingInt(Order::number).reversed()).toList();
+        User u = AuthService.get().currentUser();
+        return orders.stream()
+                .filter(o -> o.belongsTo(u))
+                .sorted(Comparator.comparingInt(Order::number).reversed())
+                .toList();
     }
 
     public Optional<Order> latestCustomerOrder() {

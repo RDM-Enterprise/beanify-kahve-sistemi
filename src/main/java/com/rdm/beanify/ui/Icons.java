@@ -15,7 +15,7 @@ import java.util.Locale;
 public final class Icons {
     public enum Type {
         CUP, CLOCK, USER, BARISTA, GEAR, LOGOUT, BELL, SEARCH, TRASH, EDIT,
-        PIN, CART, CARD, CASH, QR, BACK, CLOSE, CHECK, ARROW, STAR;
+        PIN, CART, CARD, CASH, QR, BACK, CLOSE, CHECK, ARROW, STAR, MAIL, LOCK, PHONE;
 
         public String fileName() { return name().toLowerCase(Locale.ROOT) + ".png"; }
     }

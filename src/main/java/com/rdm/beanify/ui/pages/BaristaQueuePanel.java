@@ -46,7 +46,8 @@ public class BaristaQueuePanel extends RoundedPanel {
         RoundedPanel p = new RoundedPanel(new BorderLayout(12, 0), highlight ? ACCENT_SOFT : SURFACE_2, 12);
         if (highlight) p.setBorderColor(ACCENT);
         p.setBorder(UI.pad(9, 14, 9, 10));
-        JLabel text = UI.label("<html><b>#" + o.number() + ":</b> " + escape(o.summary()) + " - <font color='"
+        String who = o.customerName().isBlank() ? "" : " (" + escape(o.customerName()) + ")";
+        JLabel text = UI.label("<html><b>#" + o.number() + who + ":</b> " + escape(o.summary()) + " - <font color='"
                 + hex(statusColor(o)) + "'>" + o.status().shortLabel() + "</font></html>", 13, Font.PLAIN, TEXT);
         p.add(text, BorderLayout.CENTER);
 

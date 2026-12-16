@@ -11,7 +11,10 @@ import com.rdm.beanify.ui.Icons;
 import com.rdm.beanify.ui.ImageAssets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -119,5 +122,48 @@ class BeanifyTest {
             assertNotNull(ImageAssets.load("icons/" + type.fileName()),
                     "İkon dosyası eksik: " + type.fileName());
         }
+    }
+
+    @Test
+    void authServicePersistsRegistrationLoginAndPointsInJson(@TempDir Path tempDir) throws Exception {
+        Path jsonFile = tempDir.resolve("data").resolve("users.json");
+        AuthService auth = new AuthService(new UserRepository(jsonFile));
+
+        // Varsayılan demo kullanıcılarla JSON dosyası oluşmalı
+        assertTrue(Files.isRegularFile(jsonFile));
+        assertTrue(auth.login("sabri@beanify.app", "123456", true).success());
+        assertFalse(auth.login("sabri@beanify.app", "yanlis", true).success());
+        auth.logout();
+        assertFalse(auth.isLoggedIn());
+
+        // Yeni kullanıcı kaydı ve validasyonlar
+        assertFalse(auth.register("Zeynep Kaya", "sabri@beanify.app", "05001112233",
+                "secret123", "secret123", AppSettings.BRANCHES.get(0)).success());
+        assertFalse(auth.register("Zeynep Kaya", "zeynep@ornek.com", "05001112233",
+                "123", "123", AppSettings.BRANCHES.get(0)).success());
+        assertFalse(auth.register("Zeynep Kaya", "zeynep@ornek.com", "05001112233",
+                "secret123", "farkli123", AppSettings.BRANCHES.get(0)).success());
+
+        AuthResult reg = auth.register("Zeynep Kaya", "zeynep@ornek.com", "0500 111 22 33",
+                "secret123", "secret123", "Kadıköy Moda Şubesi");
+        assertTrue(reg.success());
+        assertEquals(User.WELCOME_POINTS, auth.currentUser().points());
+
+        // Puan ekleme ve profil güncelleme JSON'a kaydedilmeli
+        auth.addPointsToCurrentUser(45);
+        assertTrue(auth.updateProfile("Zeynep Kaya Yılmaz", "0500 999 88 77", "Beşiktaş Çarşı Şubesi", "").success());
+
+        String rawJson = Files.readString(jsonFile);
+        assertTrue(rawJson.contains("zeynep@ornek.com"));
+        assertTrue(rawJson.contains("Zeynep Kaya Yılmaz"));
+        assertFalse(rawJson.contains("secret123")); // düz metin parola yazılmamalı
+
+        // Yeni bir UserRepository örneğiyle diskten geri okuma
+        AuthService reloaded = new AuthService(new UserRepository(jsonFile));
+        AuthResult loginAgain = reloaded.login("zeynep@ornek.com", "secret123", true);
+        assertTrue(loginAgain.success());
+        assertEquals("Zeynep Kaya Yılmaz", reloaded.currentUser().name());
+        assertEquals(User.WELCOME_POINTS + 45, reloaded.currentUser().points());
+        assertEquals("Beşiktaş Çarşı Şubesi", reloaded.currentUser().favoriteBranch());
     }
 }

@@ -2,9 +2,9 @@ package com.rdm.beanify.ui.pages;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.rdm.beanify.model.CartItem;
-import com.rdm.beanify.model.Customer;
 import com.rdm.beanify.model.Order;
 import com.rdm.beanify.payment.*;
+import com.rdm.beanify.service.AuthService;
 import com.rdm.beanify.service.Cart;
 import com.rdm.beanify.service.Discount;
 import com.rdm.beanify.service.DiscountService;
@@ -226,7 +226,7 @@ public class CheckoutPage extends JPanel {
             return;
         }
         int earned = (int) (amount / 10) * pm.pointMultiplier();
-        Customer.current().addPoints(earned);
+        AuthService.get().addPointsToCurrentUser(earned);
         Order order = OrderService.get().place(cart.items(), amount, pm.name());
         cart.clear();
         JOptionPane.showMessageDialog(this,

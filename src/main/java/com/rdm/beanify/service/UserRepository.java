@@ -1,0 +1,143 @@
+package com.rdm.beanify.service;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.rdm.beanify.model.User;
+import com.rdm.beanify.model.UserRole;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+/**
+ * Kullanıcı verilerini {@code data/users.json} dosyasında JSON formatında okur ve yazar.
+ */
+public final class UserRepository {
+    public static final Path DEFAULT_FILE = Path.of("data", "users.json");
+    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** JSON kök nesnesi. */
+    private static final class Store {
+        String lastRememberedEmail = "sabri@beanify.app";
+        List<User> users = new ArrayList<>();
+    }
+
+    private final Path file;
+    private Store store;
+
+    public UserRepository() {
+        this(DEFAULT_FILE);
+    }
+
+    public UserRepository(Path file) {
+        this.file = Objects.requireNonNull(file);
+        loadOrSeed();
+    }
+
+    public Path file() { return file; }
+
+    public synchronized List<User> all() {
+        return Collections.unmodifiableList(store.users);
+    }
+
+    public synchronized String lastRememberedEmail() {
+        return store.lastRememberedEmail == null ? "" : store.lastRememberedEmail;
+    }
+
+    public synchronized void setLastRememberedEmail(String email) {
+        store.lastRememberedEmail = email == null ? "" : email.trim();
+        save();
+    }
+
+    public synchronized Optional<User> findByEmail(String email) {
+        if (email == null) return Optional.empty();
+        String norm = normalizeEmail(email);
+        return store.users.stream()
+                .filter(u -> normalizeEmail(u.email()).equals(norm))
+                .findFirst();
+    }
+
+    public synchronized User create(String name, String email, String phone, String rawPassword,
+                                    UserRole role, String favoriteBranch) {
+        String id = String.format("USR-%d", 1001 + store.users.size());
+        User user = new User(
+                id,
+                name.trim(),
+                normalizeEmail(email),
+                phone == null ? "" : phone.trim(),
+                hashPassword(rawPassword),
+                role == null ? UserRole.CUSTOMER : role,
+                User.WELCOME_POINTS,
+                favoriteBranch == null || favoriteBranch.isBlank() ? AppSettings.BRANCHES.get(0) : favoriteBranch,
+                "",
+                LocalDateTime.now().format(TS_FMT)
+        );
+        store.users.add(user);
+        save();
+        return user;
+    }
+
+    public synchronized void save() {
+        try {
+            Path parent = file.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            String json = GSON.toJson(store);
+            Files.writeString(file, json + System.lineSeparator(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException("Kullanıcı verisi kaydedilemedi: " + file, e);
+        }
+    }
+
+    public static boolean verifyPassword(User user, String rawPassword) {
+        if (user == null || rawPassword == null) return false;
+        String stored = user.passwordHash();
+        if (stored == null) return false;
+        return stored.equals(hashPassword(rawPassword)) || stored.equals(rawPassword);
+    }
+
+    public static String hashPassword(String raw) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(raw.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void loadOrSeed() {
+        if (Files.isRegularFile(file)) {
+            try {
+                String json = Files.readString(file, StandardCharsets.UTF_8);
+                Store loaded = GSON.fromJson(json, Store.class);
+                if (loaded != null && loaded.users != null && !loaded.users.isEmpty()) {
+                    this.store = loaded;
+                    return;
+                }
+            } catch (Exception ignored) {}
+        }
+        this.store = new Store();
+        String now = LocalDateTime.now().format(TS_FMT);
+        this.store.users.add(new User(
+                "USR-1001", "Sabri Yılmaz", "sabri@beanify.app", "0555 123 45 67",
+                hashPassword("123456"), UserRole.CUSTOMER, 750,
+                AppSettings.BRANCHES.get(0), "brand/avatar.png", now));
+        this.store.users.add(new User(
+                "USR-1002", "Ahmet Kaya", "barista@beanify.app", "0555 987 65 43",
+                hashPassword("123456"), UserRole.BARISTA, 320,
+                AppSettings.BRANCHES.get(0), "", now));
+        save();
+    }
+}

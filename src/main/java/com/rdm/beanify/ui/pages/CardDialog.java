@@ -1,6 +1,7 @@
 package com.rdm.beanify.ui.pages;
 
 import com.rdm.beanify.payment.CardPayment;
+import com.rdm.beanify.service.AuthService;
 import com.rdm.beanify.ui.UI;
 
 import javax.swing.*;
@@ -12,7 +13,8 @@ final class CardDialog {
     private CardDialog() {}
 
     static Optional<String> ask(Component parent) {
-        JTextField name = new JTextField("Sabri Yılmaz", 20);
+        var u = AuthService.get().currentUser();
+        JTextField name = new JTextField(u != null ? u.name() : "Ad Soyad", 20);
         JTextField number = new JTextField("4242 4242 4242 4242", 20);
         JTextField exp = new JTextField("12/28", 6);
         JPasswordField cvc = new JPasswordField("123", 4);
