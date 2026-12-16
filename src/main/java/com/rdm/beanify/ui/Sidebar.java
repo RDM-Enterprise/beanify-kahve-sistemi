@@ -1,7 +1,8 @@
 package com.rdm.beanify.ui;
 
 import com.formdev.flatlaf.FlatClientProperties;
-import com.rdm.beanify.model.Customer;
+import com.rdm.beanify.model.User;
+import com.rdm.beanify.service.AuthService;
 import com.rdm.beanify.service.OrderService;
 import com.rdm.beanify.ui.Navigator.Page;
 import com.rdm.beanify.ui.components.Avatar;
@@ -18,6 +19,8 @@ import static com.rdm.beanify.ui.Theme.*;
 public class Sidebar extends JPanel {
     private final Map<Page, JToggleButton> buttons = new EnumMap<>(Page.class);
     private final ButtonGroup group = new ButtonGroup();
+    private final Avatar avatar = new Avatar(AuthService.get().currentUser(), 36);
+    private final JLabel nameLabel = UI.label("", 13, Font.BOLD, TEXT);
     private final JLabel pointsLabel = UI.label("", 11.5f, Font.PLAIN, MUTED);
 
     public Sidebar(Navigator nav) {
@@ -52,30 +55,32 @@ public class Sidebar extends JPanel {
         top.add(navList, BorderLayout.CENTER);
         add(top, BorderLayout.NORTH);
 
-        Customer c = Customer.current();
-        RoundedPanel user = new RoundedPanel(new BorderLayout(10, 0), SURFACE, 14);
-        user.setBorder(UI.pad(10, 10, 10, 10));
-        user.add(new Avatar(c.initials(), 36), BorderLayout.WEST);
+        RoundedPanel userCard = new RoundedPanel(new BorderLayout(10, 0), SURFACE, 14);
+        userCard.setBorder(UI.pad(10, 10, 10, 10));
+        userCard.add(avatar, BorderLayout.WEST);
         JPanel info = UI.vbox();
-        info.add(UI.label(c.name(), 13, Font.BOLD, TEXT));
+        info.add(nameLabel);
         info.add(pointsLabel);
-        user.add(info, BorderLayout.CENTER);
+        userCard.add(info, BorderLayout.CENTER);
+        userCard.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        userCard.setToolTipText("Profil sayfasına git");
+        userCard.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { nav.go(Page.PROFILE); }
+        });
 
         JButton logout = UI.link("Çıkış Yap", MUTED);
         logout.setIcon(Icons.of(Icons.Type.LOGOUT, 15, MUTED));
         logout.setHorizontalAlignment(SwingConstants.LEFT);
-        logout.addActionListener(e -> {
-            int r = JOptionPane.showConfirmDialog(this, "Uygulamadan çıkmak istiyor musunuz?", "Çıkış",
-                    JOptionPane.YES_NO_OPTION);
-            if (r == JOptionPane.YES_OPTION) System.exit(0);
-        });
+        logout.setToolTipText("Oturumu kapat ve giriş ekranına dön");
+        logout.addActionListener(e -> nav.logout());
 
         JPanel bottom = UI.transparent(new BorderLayout(0, 8));
-        bottom.add(user, BorderLayout.CENTER);
+        bottom.add(userCard, BorderLayout.CENTER);
         bottom.add(logout, BorderLayout.SOUTH);
         add(bottom, BorderLayout.SOUTH);
 
         refreshUser();
+        AuthService.get().addListener(this::refreshUser);
         OrderService.get().addListener(o -> refreshUser());
     }
 
@@ -103,6 +108,9 @@ public class Sidebar extends JPanel {
     }
 
     private void refreshUser() {
-        pointsLabel.setText("Puan: " + Customer.current().points() + " ★");
+        User u = AuthService.get().currentUser();
+        avatar.setUser(u);
+        nameLabel.setText(u != null ? u.name() : "Misafir");
+        pointsLabel.setText("Puan: " + (u != null ? u.points() : 0) + " ★");
     }
 }

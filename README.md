@@ -4,6 +4,11 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 
 ## Özellikler
 
+0. **Kullanıcı Girişi & Yeni Kullanıcı Kaydı (JSON Veri Saklama)**
+   - **Giriş Yap & Yeni Kayıt Sekmeleri:** E-posta, telefon, favori şube ve şifre doğrulamalı kayıt/giriş paneli (`AuthPage`)
+   - **JSON Veri Tabanı (`data/users.json`):** Tüm kullanıcılar, SHA-256 şifre özetleri, sadakat puanları, telefon ve favori şube bilgileri `data/users.json` dosyasında okunabilir UTF-8 JSON formatında tutulur
+   - **Demo Hesaplar:** `sabri@beanify.app` / `123456` (Müşteri) ve `barista@beanify.app` / `123456` (Barista)
+   - Yeni kayıt olan her kullanıcıya otomatik **+100 ★ hoş geldin puanı** tanımlanır; yan menüden **Çıkış Yap** ile hesap değiştirilebilir
 1. **Ana Sayfa & Menü Kataloğu**
    - Kategori filtreleme (*Tüm Kahveler, Espresso, Latte, Soğuk Kahveler, Özel Tarifler*) ve anlık arama
    - Şube seçimi, çalışma durumu rozeti ve uygulama içi toast bildirimleri
@@ -25,7 +30,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
    - 4 adımlı canlı durum çubuğu (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve teslimat QR kodu
    - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
 5. **Profilim & Ayarlar**
-   - Sadakat puanı ilerleme çubuğu ve sipariş geçmişi tablosu
+   - Sadakat puanı ilerleme çubuğu, `data/users.json` üzerine anlık kaydedilen **Bilgilerimi Düzenle** penceresi ve kullanıcıya özel sipariş geçmişi tablosu
    - Şube, bildirim ve barista simülasyon hızı ayarları
 
 ## Kullanılan Tasarım Desenleri (Design Patterns)

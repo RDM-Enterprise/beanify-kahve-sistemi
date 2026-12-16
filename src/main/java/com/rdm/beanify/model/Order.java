@@ -10,15 +10,20 @@ public final class Order {
     private final double total;
     private final String paymentName;
     private final boolean customerOrder;
+    private final String customerEmail;
+    private final String customerName;
     private final LocalDateTime createdAt = LocalDateTime.now();
     private OrderStatus status = OrderStatus.RECEIVED;
 
-    public Order(int number, List<CartItem> items, double total, String paymentName, boolean customerOrder) {
+    public Order(int number, List<CartItem> items, double total, String paymentName,
+                 boolean customerOrder, String customerEmail, String customerName) {
         this.number = number;
         this.items = items.stream().map(CartItem::copy).toList();
         this.total = total;
         this.paymentName = paymentName;
         this.customerOrder = customerOrder;
+        this.customerEmail = customerEmail == null ? "" : customerEmail;
+        this.customerName = customerName == null ? "" : customerName;
     }
 
     public int number() { return number; }
@@ -26,8 +31,16 @@ public final class Order {
     public double total() { return total; }
     public String paymentName() { return paymentName; }
     public boolean isCustomerOrder() { return customerOrder; }
+    public String customerEmail() { return customerEmail; }
+    public String customerName() { return customerName; }
     public LocalDateTime createdAt() { return createdAt; }
     public OrderStatus status() { return status; }
+
+    public boolean belongsTo(User user) {
+        if (!customerOrder) return false;
+        if (user == null || customerEmail.isBlank()) return true;
+        return customerEmail.equalsIgnoreCase(user.email());
+    }
 
     public void setStatus(OrderStatus status) { this.status = status; }
 
