@@ -7,7 +7,8 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 1. **Ana Sayfa & Menü Kataloğu**
    - Kategori filtreleme (*Tüm Kahveler, Espresso, Latte, Soğuk Kahveler, Özel Tarifler*) ve anlık arama
    - Şube seçimi, çalışma durumu rozeti ve uygulama içi toast bildirimleri
-   - Vektörel Java2D kahve görselleri, tek tıkla standart ekleme (`+`) veya karta tıklayarak özelleştirme
+   - `src/main/resources/images/` klasöründen yüklenen gerçek kahve fotoğrafları (`.jpg`/`.png`) ve arayüz ikonları (`.png`)
+   - Tek tıkla standart ekleme (`+`) veya karta tıklayarak özelleştirme
    - Sağ panelde canlı güncellenen mini sepet (*Ara Toplam, Ekstra Ücretler, Toplam*)
 2. **Kahve Özelleştirme Atölyesi (Core Feature)**
    - **Boyut seçimi:** `S (250ml)`, `M (350ml)`, `L (450ml)`
@@ -58,6 +59,30 @@ mvn package
 java -jar target/beanify.jar
 ```
 
+## Görselleri Değiştirme ve Yeni Görsel Ekleme
+
+Tüm ürün görselleri, marka logoları ve ikonlar Java kodu ile çizilmez; doğrudan `src/main/resources/images/` altında ayrı `.jpg` / `.png` dosyaları olarak tutulur:
+
+```text
+src/main/resources/images/
+├── brand/
+│   ├── logo.png                 # Sol menü ve pencere logosu
+│   └── avatar.png               # Kullanıcı profil görseli
+├── coffees/
+│   ├── espresso.jpg             # Ürün fotoğrafları (.jpg veya .png)
+│   ├── latte.jpg
+│   ├── ...
+│   └── default.jpg              # Görseli henüz eklenmemiş ürünler için yedek görsel
+└── icons/
+    ├── cup.png                  # Arayüz ikonları (.png veya .jpg)
+    ├── cart.png
+    └── ...
+```
+
+- **Mevcut görseli değiştirme:** Aynı isimle yeni `.png` veya `.jpg` dosyasını ilgili klasöre kopyalamanız yeterlidir (`ImageAssets` hem `.png` hem `.jpg`/`.jpeg` uzantılarını otomatik algılar; çalışma dizinindeki `./images/` klasörü üzerinden JAR yeniden derlenmeden de ezilebilir).
+- **Yeni kahve ve görsel ekleme:** Görseli `src/main/resources/images/coffees/yeni_kahve.png` (veya `.jpg`) olarak ekleyin ve `MenuRepository.java` listesine `"yeni_kahve.png"` dosya adıyla yeni bir `MenuItem` satırı ekleyin.
+- **Yeni ikon kullanma:** İkonu `src/main/resources/images/icons/yeni_ikon.png` olarak ekleyip `Icons.fromFile("yeni_ikon.png", 18)` ile çağırın. Tek renkli şablon PNG'ler tema rengine otomatik boyanır; çok renkli özel PNG ikonların kendi orijinal renkleri korunur.
+
 ## Proje Yapısı
 
 ```text
@@ -69,8 +94,10 @@ src/main/java/com/rdm/beanify/
 ├── service/                     # Cart, OrderService, DiscountService, MenuRepository, AppSettings
 └── ui/
     ├── Theme.java               # FlatLaf koyu kahve teması ve renk paleti
+    ├── ImageAssets.java         # PNG/JPG görsel ve ikon yükleyici & HiDPI önbellek
+    ├── Icons.java               # images/icons/ altından PNG ikon okuyucu
     ├── MainFrame.java           # Ana pencere, navigasyon ve barista zamanlayıcısı
     ├── Sidebar.java             # Sol menü ve kullanıcı puan kartı
-    ├── components/              # Java2D özel bileşenler (LayeredCupView, CoffeePainter, StatusStepper, QrView, Toast...)
+    ├── components/              # CoffeeImage, LogoView, Avatar, LayeredCupView, StatusStepper, QrView...
     └── pages/                   # MenuPage, CustomizePage, CheckoutPage, TrackingPage, BaristaPage, ProfilePage, SettingsPage
 ```

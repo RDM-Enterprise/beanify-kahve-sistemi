@@ -1,9 +1,9 @@
 package com.rdm.beanify.model;
 
-import java.awt.Color;
-
 /**
- * Menüdeki temel ürün. Görsel çizim için sıvı ve üst katman renklerini de taşır.
+ * Menüdeki temel kahve ürünü.
+ * {@code image} alanı {@code src/main/resources/images/coffees/} altındaki PNG/JPG dosya adını belirtir
+ * (örn. {@code "latte.jpg"} veya {@code "yeni_kahve.png"}).
  */
 public record MenuItem(
         String id,
@@ -11,15 +11,13 @@ public record MenuItem(
         Category category,
         double basePrice,
         int baseCalories,
-        CupStyle cupStyle,
-        Color liquid,
-        Color top,
-        boolean latteArt,
+        String image,
+        boolean cold,
         MilkType defaultMilk,
         int defaultShots,
         String description) {
 
-    public boolean isCold() { return cupStyle == CupStyle.GLASS; }
+    public boolean isCold() { return cold; }
 
     public boolean isMatcha() { return id.startsWith("matcha"); }
 }

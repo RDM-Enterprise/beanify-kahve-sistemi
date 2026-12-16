@@ -7,6 +7,8 @@ import com.rdm.beanify.payment.BeanifyPayPayment;
 import com.rdm.beanify.payment.CardPayment;
 import com.rdm.beanify.payment.CashPayment;
 import com.rdm.beanify.service.*;
+import com.rdm.beanify.ui.Icons;
+import com.rdm.beanify.ui.ImageAssets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -101,5 +103,21 @@ class BeanifyTest {
         OrderService.get().advance(order);
         assertEquals(OrderStatus.DELIVERED, order.status());
         assertTrue(order.status().isFinal());
+    }
+
+    @Test
+    void allCoffeePhotosBrandAssetsAndIconsExistInResources() {
+        assertNotNull(ImageAssets.load("brand/logo.png"), "brand/logo.png bulunamadı");
+        assertNotNull(ImageAssets.load("brand/avatar.png"), "brand/avatar.png bulunamadı");
+        assertNotNull(ImageAssets.load("coffees/default.jpg"), "coffees/default.jpg bulunamadı");
+
+        for (MenuItem item : MenuRepository.all()) {
+            assertNotNull(ImageAssets.load("coffees/" + item.image()),
+                    item.id() + " ürününün görsel dosyası eksik: " + item.image());
+        }
+        for (Icons.Type type : Icons.Type.values()) {
+            assertNotNull(ImageAssets.load("icons/" + type.fileName()),
+                    "İkon dosyası eksik: " + type.fileName());
+        }
     }
 }

@@ -25,6 +25,8 @@ public class MainFrame extends JFrame implements Navigator {
     public MainFrame() {
         super("Beanify - Kahve Sipariş Sistemi");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        var appLogo = ImageAssets.load("brand/logo.png");
+        if (appLogo != null) setIconImage(appLogo);
         getContentPane().setBackground(Theme.BG);
         setLayout(new BorderLayout());
 
