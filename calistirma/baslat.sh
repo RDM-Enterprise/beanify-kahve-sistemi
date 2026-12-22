@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Proje ana dizinine gec (data/users.json ve target/beanify.jar icin)
+# Proje ana dizinine gec (data/users.json ve target/coffee-java.jar icin)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
@@ -51,8 +51,8 @@ find_java21_bin() {
 }
 
 # JAR yoksa once kurulumu calistir
-if [[ ! -f "$PROJECT_ROOT/target/beanify.jar" ]]; then
-    echo "[BILGI] target/beanify.jar bulunamadi. Ilk kurulum baslatiliyor..."
+if [[ ! -f "$PROJECT_ROOT/target/coffee-java.jar" ]]; then
+    echo "[BILGI] target/coffee-java.jar bulunamadi. Ilk kurulum baslatiliyor..."
     bash "$SCRIPT_DIR/kurulum.sh"
 fi
 
@@ -62,8 +62,8 @@ if ! JAVA_BIN="$(find_java21_bin)"; then
 fi
 
 if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
-    echo "[HATA] Grafik arayuz (DISPLAY / WAYLAND_DISPLAY) bulunamadi. Beanify bir masaustu (Swing) uygulamasidir." >&2
+    echo "[HATA] Grafik arayuz (DISPLAY / WAYLAND_DISPLAY) bulunamadi. Coffee Java bir masaustu (Swing) uygulamasidir." >&2
     exit 1
 fi
 
-exec "$JAVA_BIN" -jar "$PROJECT_ROOT/target/beanify.jar" "$@"
+exec "$JAVA_BIN" -jar "$PROJECT_ROOT/target/coffee-java.jar" "$@"

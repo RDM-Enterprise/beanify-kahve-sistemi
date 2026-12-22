@@ -1,13 +1,13 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Beanify - Kurulum (Windows)
+title Coffee Java - Kurulum (Windows)
 
 :: Proje ana dizinine gec (calistirma klasorunun bir ust dizini)
 cd /d "%~dp0.."
 
 echo ==================================================
-echo   Beanify Kahve Sistemi - Kurulum (Windows)
+echo   Coffee Java Kahve Sistemi - Kurulum (Windows)
 echo ==================================================
 echo Proje dizini: %CD%
 echo.
@@ -72,8 +72,8 @@ if errorlevel 1 (
     goto :fail
 )
 
-if not exist "target\beanify.jar" (
-    echo [HATA] target\beanify.jar olusturulamadi.
+if not exist "target\coffee-java.jar" (
+    echo [HATA] target\coffee-java.jar olusturulamadi.
     goto :fail
 )
 

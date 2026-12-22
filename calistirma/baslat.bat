@@ -1,14 +1,14 @@
 @echo off
 setlocal EnableExtensions
 chcp 65001 >nul
-title Beanify - Baslat (Windows)
+title Coffee Java - Baslat (Windows)
 
-:: Proje ana dizinine gec (data\users.json ve target\beanify.jar icin)
+:: Proje ana dizinine gec (data\users.json ve target\coffee-java.jar icin)
 cd /d "%~dp0.."
 
 :: Eger JAR henuz uretilmemisse once kurulumu calistir
-if exist "target\beanify.jar" goto :find_runtime
-echo [BILGI] target\beanify.jar bulunamadi. Ilk kurulum baslatiliyor...
+if exist "target\coffee-java.jar" goto :find_runtime
+echo [BILGI] target\coffee-java.jar bulunamadi. Ilk kurulum baslatiliyor...
 echo.
 call "%~dp0kurulum.bat" --no-pause
 if errorlevel 1 (
@@ -45,5 +45,5 @@ if defined JAVAW_EXE goto :launch
 set "JAVAW_EXE=javaw"
 
 :launch
-start "" "%JAVAW_EXE%" -jar "target\beanify.jar"
+start "" "%JAVAW_EXE%" -jar "target\coffee-java.jar"
 exit /b 0

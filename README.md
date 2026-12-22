@@ -1,4 +1,4 @@
-# Beanify — Özelleştirilebilir Kahve Sipariş ve Yönetim Sistemi
+# Coffee Java — Özelleştirilebilir Kahve Sipariş ve Yönetim Sistemi
 
 Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu temalı, özelleştirilebilir kahve sipariş ve barista yönetim uygulaması.
 
@@ -7,7 +7,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 0. **Kullanıcı Girişi & Yeni Kullanıcı Kaydı (JSON Veri Saklama)**
    - **Giriş Yap & Yeni Kayıt Sekmeleri:** E-posta, telefon, favori şube ve şifre doğrulamalı kayıt/giriş paneli (`AuthPage`)
    - **JSON Veri Tabanı (`data/users.json`):** Tüm kullanıcılar, SHA-256 şifre özetleri, sadakat puanları, telefon ve favori şube bilgileri `data/users.json` dosyasında okunabilir UTF-8 JSON formatında tutulur
-   - **Demo Hesaplar:** `sabri@beanify.app` / `123456` (Müşteri) ve `barista@beanify.app` / `123456` (Barista)
+   - **Demo Hesaplar:** `sabri@coffeejava.app` / `123456` (Müşteri) ve `barista@coffeejava.app` / `123456` (Barista)
    - Yeni kayıt olan her kullanıcıya otomatik **+100 ★ hoş geldin puanı** tanımlanır; yan menüden **Çıkış Yap** ile hesap değiştirilebilir
 1. **Ana Sayfa & Menü Kataloğu**
    - Kategori filtreleme (*Tüm Kahveler, Espresso, Latte, Soğuk Kahveler, Özel Tarifler*) ve anlık arama
@@ -24,8 +24,8 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
    - **Canlı Katmanlı Bardak Önizlemesi:** Seçilen malzemelere göre bardak boyutu, katmanlar, buz küpleri ve tarçın tanecikleri anlık çizilir; fiyat ve kalori (`kcal`) canlı hesaplanır
 3. **Sepetim & Ödeme Sayfası**
    - Sepetteki özelleştirilmiş kahveleri görüntüleme, adet değiştirme, **Düzenle** ile tekrar atölyede açma veya silme
-   - İndirim kodu desteği (`BEANIFY10`, `OGRENCI15`, `HOSGELDIN25`)
-   - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı), **Nakit (Kasada)**, **Beanify Pay / QR** (2x sadakat puanı)
+   - İndirim kodu desteği (`COFFEEJAVA10`, `OGRENCI15`, `HOSGELDIN25`)
+   - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı), **Nakit (Kasada)**, **Coffee Java Pay / QR** (2x sadakat puanı)
 4. **Sipariş Takip & Barista Paneli**
    - 4 adımlı canlı durum çubuğu (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve teslimat QR kodu
    - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
@@ -40,7 +40,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 | **Decorator** | `Beverage`, `BaseBeverage`, `BeverageDecorator`, `SizeDecorator`, `MilkDecorator`, `ShotDecorator`, `SyrupDecorator`, `SweetnessDecorator`, `ExtraDecorator` | Kahve üzerine eklenen her özelleştirmenin fiyat, kalori ve etiket bilgisini dinamik olarak sarmalaması |
 | **Builder** | `CoffeeConfig`, `CoffeeConfig.Builder` | Çok parametreli kahve konfigürasyonunun adım adım ve *immutable* (değiştirilemez) olarak üretilmesi; `toBuilder()` ile sepetteki ürünün düzenlenmesi |
 | **Factory** | `BeverageFactory` | `CoffeeConfig` nesnesini uygun `BeverageDecorator` zincirine dönüştürme |
-| **Strategy** | `PaymentMethod` (`CardPayment`, `CashPayment`, `BeanifyPayPayment`), `Discount` | Ödeme ve indirim hesaplama algoritmalarının çalışma zamanında seçilmesi |
+| **Strategy** | `PaymentMethod` (`CardPayment`, `CashPayment`, `CoffeeJavaPayPayment`), `Discount` | Ödeme ve indirim hesaplama algoritmalarının çalışma zamanında seçilmesi |
 | **Observer** | `Cart`, `OrderService`, `AppSettings` | Sepet, sipariş durumu veya ayarlar değiştiğinde tüm ekranların otomatik güncellenmesi |
 | **Singleton** | `Cart`, `OrderService`, `AppSettings` | Uygulama genelinde tekil sepet, sipariş kuyruğu ve ayar yönetimi |
 | **State** | `OrderStatus` | Sipariş yaşam döngüsü geçişlerinin ve barista aksiyon etiketlerinin durum bazlı yönetimi |
@@ -61,7 +61,7 @@ mvn compile exec:java
 
 # Çalıştırılabilir (fat/shaded) JAR üret ve başlat
 mvn package
-java -jar target/beanify.jar
+java -jar target/coffee-java.jar
 ```
 
 ## Görselleri Değiştirme ve Yeni Görsel Ekleme
@@ -91,7 +91,7 @@ src/main/resources/images/
 ## Proje Yapısı
 
 ```text
-src/main/java/com/rdm/beanify/
+src/main/java/com/rdm/coffeejava/
 ├── App.java                     # Giriş noktası
 ├── model/                       # Veri modelleri, CoffeeConfig (Builder), OrderStatus (State)
 ├── decorator/                   # Beverage & özelleştirme Decorator sınıfları + BeverageFactory

@@ -7,7 +7,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 echo "=================================================="
-echo "  Beanify Kahve Sistemi - Kurulum (Linux)"
+echo "  Coffee Java Kahve Sistemi - Kurulum (Linux)"
 echo "=================================================="
 echo "Proje dizini: $PROJECT_ROOT"
 echo
@@ -163,8 +163,8 @@ echo
 echo "[BILGI] Proje derleniyor ve paketleniyor (mvn clean package)..."
 "$MVN_BIN" clean package
 
-if [[ ! -f "$PROJECT_ROOT/target/beanify.jar" ]]; then
-    echo "[HATA] target/beanify.jar olusturulamadi." >&2
+if [[ ! -f "$PROJECT_ROOT/target/coffee-java.jar" ]]; then
+    echo "[HATA] target/coffee-java.jar olusturulamadi." >&2
     exit 1
 fi
 

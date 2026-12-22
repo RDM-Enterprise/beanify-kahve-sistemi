@@ -1,10 +1,10 @@
 {
-  "lastRememberedEmail": "sabri@beanify.app",
+  "lastRememberedEmail": "sabri@coffeejava.app",
   "users": [
     {
       "id": "USR-1001",
       "name": "Sabri Yılmaz",
-      "email": "sabri@beanify.app",
+      "email": "sabri@coffeejava.app",
       "phone": "0555 123 45 67",
       "passwordHash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
       "role": "CUSTOMER",
@@ -16,7 +16,7 @@
     {
       "id": "USR-1002",
       "name": "Basri Arın",
-      "email": "barista@beanify.app",
+      "email": "barista@coffeejava.app",
       "phone": "0553 791 57 00",
       "passwordHash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
       "role": "BARISTA",
