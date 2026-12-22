@@ -8,9 +8,9 @@ import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.MenuRepository;
 import com.rdm.coffeejava.ui.Icons;
 import com.rdm.coffeejava.ui.UI;
-import com.rdm.coffeejava.ui.components.CoffeeImage;
-import com.rdm.coffeejava.ui.components.LogoView;
-import com.rdm.coffeejava.ui.components.RoundedPanel;
+import com.rdm.coffeejava.ui.UI.CoffeeImage;
+import com.rdm.coffeejava.ui.UI.LogoView;
+import com.rdm.coffeejava.ui.UI.RoundedPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,10 +18,7 @@ import java.util.function.BiConsumer;
 
 import static com.rdm.coffeejava.ui.Theme.*;
 
-/**
- * Kullanıcı Girişi ve Yeni Kullanıcı Kaydı ekranı.
- * Kayıt olan veya giriş yapan kullanıcılar {@code data/users.json} üzerinden doğrulanır ve saklanır.
- */
+/** Kullanıcı Girişi ve Yeni Kullanıcı Kaydı ekranı. */
 public class AuthPage extends JPanel {
     private static final String CARD_LOGIN = "LOGIN";
     private static final String CARD_REGISTER = "REGISTER";
@@ -32,13 +29,11 @@ public class AuthPage extends JPanel {
     private final JToggleButton loginTab = UI.tile("Giriş Yap");
     private final JToggleButton registerTab = UI.tile("Yeni Kullanıcı Kaydı");
 
-    // Giriş alanları
     private final JTextField loginEmail = new JTextField();
     private final JPasswordField loginPassword = new JPasswordField();
     private final JCheckBox rememberMe = new JCheckBox("Beni hatırla", true);
     private final JLabel loginMessage = UI.label(" ", 12.5f, Font.PLAIN, DANGER);
 
-    // Kayıt alanları
     private final JTextField regName = new JTextField();
     private final JTextField regEmail = new JTextField();
     private final JTextField regPhone = new JTextField();
@@ -73,7 +68,6 @@ public class AuthPage extends JPanel {
         prepareForShow();
     }
 
-    /** Çıkış yapıldığında veya ekran ilk açıldığında alanları hazırlar. */
     public void prepareForShow() {
         String remembered = AuthService.get().repository().lastRememberedEmail();
         loginEmail.setText(remembered);
@@ -84,7 +78,6 @@ public class AuthPage extends JPanel {
         showTab(CARD_LOGIN);
     }
 
-    /** Test veya dış çağrılar için sekme değiştirir. */
     public void showRegisterTab() {
         showTab(CARD_REGISTER);
     }
@@ -114,7 +107,7 @@ public class AuthPage extends JPanel {
         p.add(hero, BorderLayout.CENTER);
 
         JPanel features = UI.vbox();
-        UI.addRow(features, featureRow(Icons.Type.CUP, "Kahveni damak tadına göre katman katman tasarla"), 10);
+        UI.addRow(features, featureRow(Icons.Type.CUP, "Kahveni damak tadına göre kolayca özelleştir"), 10);
         UI.addRow(features, featureRow(Icons.Type.STAR, "Her siparişte Coffee Java Yıldız Puan kazan"), 10);
         UI.addRow(features, featureRow(Icons.Type.USER, "Hesap puanlarını biriktir, bedava kahveyi kap."), 0);
         p.add(features, BorderLayout.SOUTH);

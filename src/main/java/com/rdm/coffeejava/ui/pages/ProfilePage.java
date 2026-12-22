@@ -6,9 +6,12 @@ import com.rdm.coffeejava.service.AppSettings;
 import com.rdm.coffeejava.service.AuthResult;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
-import com.rdm.coffeejava.ui.*;
-import com.rdm.coffeejava.ui.components.Avatar;
-import com.rdm.coffeejava.ui.components.RoundedPanel;
+import com.rdm.coffeejava.ui.Icons;
+import com.rdm.coffeejava.ui.MainFrame;
+import com.rdm.coffeejava.ui.Theme;
+import com.rdm.coffeejava.ui.UI;
+import com.rdm.coffeejava.ui.UI.Avatar;
+import com.rdm.coffeejava.ui.UI.RoundedPanel;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -18,8 +21,8 @@ import java.time.format.DateTimeFormatter;
 import static com.rdm.coffeejava.ui.Theme.*;
 
 /** Profil, JSON tabanlı hesap bilgileri düzenleme ve sipariş geçmişi. */
-public class ProfilePage extends JPanel implements Refreshable {
-    private final Navigator nav;
+public class ProfilePage extends JPanel implements MainFrame.Refreshable {
+    private final MainFrame nav;
     private final Avatar avatar = new Avatar(AuthService.get().currentUser(), 72);
     private final JLabel nameLabel = UI.label("", 18, Font.BOLD, TEXT);
     private final JLabel contactLabel = UI.muted("");
@@ -33,7 +36,7 @@ public class ProfilePage extends JPanel implements Refreshable {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
 
-    public ProfilePage(Navigator nav) {
+    public ProfilePage(MainFrame nav) {
         super(new BorderLayout(0, 16));
         this.nav = nav;
         setBackground(BG);

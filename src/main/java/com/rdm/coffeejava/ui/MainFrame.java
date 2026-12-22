@@ -1,5 +1,6 @@
 package com.rdm.coffeejava.ui;
 
+import com.formdev.flatlaf.FlatClientProperties;
 import com.rdm.coffeejava.model.CartItem;
 import com.rdm.coffeejava.model.MenuItem;
 import com.rdm.coffeejava.model.Order;
@@ -8,16 +9,30 @@ import com.rdm.coffeejava.model.UserRole;
 import com.rdm.coffeejava.service.AppSettings;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
-import com.rdm.coffeejava.ui.components.Toast;
+import com.rdm.coffeejava.ui.UI.Avatar;
+import com.rdm.coffeejava.ui.UI.LogoView;
+import com.rdm.coffeejava.ui.UI.RoundedPanel;
+import com.rdm.coffeejava.ui.UI.Toast;
 import com.rdm.coffeejava.ui.pages.*;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Ana pencere: Giriş/Kayıt ekranı (AUTH) ile ana uygulama (APP) arasında geçiş yapar. */
-public class MainFrame extends JFrame implements Navigator {
+import static com.rdm.coffeejava.ui.Theme.*;
+
+/** Ana pencere: sol yan menü, Giriş/Kayıt ekranı (AUTH) ve uygulama sayfaları (APP) geçişlerini yönetir. */
+public class MainFrame extends JFrame {
+    public enum Page { MENU, CUSTOMIZE, CHECKOUT, TRACKING, PROFILE, BARISTA, SETTINGS }
+
+    /** Gösterilmeden önce verisini yenilemek isteyen sayfalar. */
+    public interface Refreshable {
+        void onShow();
+    }
+
     private static final String VIEW_AUTH = "AUTH";
     private static final String VIEW_APP = "APP";
 
@@ -27,9 +42,15 @@ public class MainFrame extends JFrame implements Navigator {
 
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
-    private final Sidebar sidebar;
     private final CustomizePage customizePage;
     private final Map<Page, JComponent> pages = new EnumMap<>(Page.class);
+
+    // Yan menü bileşenleri
+    private final Map<Page, JToggleButton> navButtons = new EnumMap<>(Page.class);
+    private final ButtonGroup navGroup = new ButtonGroup();
+    private final Avatar sidebarAvatar = new Avatar(AuthService.get().currentUser(), 36);
+    private final JLabel sidebarName = UI.label("", 13, Font.BOLD, TEXT);
+    private final JLabel sidebarPoints = UI.label("", 11.5f, Font.PLAIN, MUTED);
     private int baristaTick = 0;
 
     public MainFrame() {
@@ -37,28 +58,27 @@ public class MainFrame extends JFrame implements Navigator {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         var appLogo = ImageAssets.load("brand/logo.png");
         if (appLogo != null) setIconImage(appLogo);
-        getContentPane().setBackground(Theme.BG);
+        getContentPane().setBackground(BG);
         setLayout(new BorderLayout());
 
         authPage = new AuthPage(this::onAuthenticated);
-        sidebar = new Sidebar(this);
         customizePage = new CustomizePage(this);
-        content.setBackground(Theme.BG);
+        content.setBackground(BG);
 
         register(Page.MENU, new MenuPage(this));
         register(Page.CUSTOMIZE, customizePage);
         register(Page.CHECKOUT, new CheckoutPage(this));
         register(Page.TRACKING, new TrackingPage(this));
-        register(Page.BARISTA, new BaristaPage(this));
+        register(Page.BARISTA, new BaristaPage());
         register(Page.PROFILE, new ProfilePage(this));
         register(Page.SETTINGS, new SettingsPage(this));
 
         JPanel appShell = new JPanel(new BorderLayout());
-        appShell.setBackground(Theme.BG);
-        appShell.add(sidebar, BorderLayout.WEST);
+        appShell.setBackground(BG);
+        appShell.add(buildSidebar(), BorderLayout.WEST);
         appShell.add(content, BorderLayout.CENTER);
 
-        root.setBackground(Theme.BG);
+        root.setBackground(BG);
         root.add(authPage, VIEW_AUTH);
         root.add(appShell, VIEW_APP);
         add(root, BorderLayout.CENTER);
@@ -74,7 +94,6 @@ public class MainFrame extends JFrame implements Navigator {
             rootCards.show(root, VIEW_AUTH);
         }
 
-        // Barista simülasyonu: ayarlanan aralıkla en eski siparişi ilerletir.
         new Timer(1000, e -> {
             if (!AuthService.get().isLoggedIn()) return;
             AppSettings s = AppSettings.get();
@@ -85,7 +104,94 @@ public class MainFrame extends JFrame implements Navigator {
             }
         }).start();
 
-        OrderService.get().addListener(this::notifyCustomer);
+        refreshSidebarUser();
+        AuthService.get().addListener(this::refreshSidebarUser);
+        OrderService.get().addListener(o -> {
+            refreshSidebarUser();
+            notifyCustomer(o);
+        });
+    }
+
+    private JPanel buildSidebar() {
+        JPanel side = new JPanel(new BorderLayout());
+        side.setBackground(SIDEBAR);
+        side.setPreferredSize(new Dimension(212, 0));
+        side.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER), UI.pad(22, 14, 16, 14)));
+
+        JPanel brand = UI.vbox();
+        LogoView logo = new LogoView(52);
+        logo.setAlignmentX(CENTER_ALIGNMENT);
+        brand.add(logo);
+        brand.add(Box.createVerticalStrut(8));
+        JLabel name = UI.label("Coffee Java", 20, Font.BOLD, TEXT);
+        name.setAlignmentX(CENTER_ALIGNMENT);
+        brand.add(name);
+        JLabel tag = UI.label("Good Coffee, Good Mood.", 11, Font.ITALIC, MUTED);
+        tag.setAlignmentX(CENTER_ALIGNMENT);
+        brand.add(tag);
+        brand.add(Box.createVerticalStrut(26));
+
+        JPanel navList = UI.transparent(new GridLayout(0, 1, 0, 6));
+        addNav(navList, Page.MENU, "Sipariş Ver", Icons.Type.CUP);
+        addNav(navList, Page.TRACKING, "Sipariş Takip", Icons.Type.CLOCK);
+        addNav(navList, Page.PROFILE, "Profilim", Icons.Type.USER);
+        addNav(navList, Page.BARISTA, "Barista Paneli", Icons.Type.BARISTA);
+        addNav(navList, Page.SETTINGS, "Ayarlar", Icons.Type.GEAR);
+
+        JPanel top = UI.transparent(new BorderLayout());
+        top.add(brand, BorderLayout.NORTH);
+        top.add(navList, BorderLayout.CENTER);
+        side.add(top, BorderLayout.NORTH);
+
+        RoundedPanel userCard = new RoundedPanel(new BorderLayout(10, 0), SURFACE, 14);
+        userCard.setBorder(UI.pad(10, 10, 10, 10));
+        userCard.add(sidebarAvatar, BorderLayout.WEST);
+        JPanel info = UI.vbox();
+        info.add(sidebarName);
+        info.add(sidebarPoints);
+        userCard.add(info, BorderLayout.CENTER);
+        userCard.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        userCard.setToolTipText("Profil sayfasına git");
+        userCard.addMouseListener(new MouseAdapter() {
+            @Override public void mouseClicked(MouseEvent e) { go(Page.PROFILE); }
+        });
+
+        JButton logout = UI.link("Çıkış Yap", MUTED);
+        logout.setIcon(Icons.of(Icons.Type.LOGOUT, 15, MUTED));
+        logout.setHorizontalAlignment(SwingConstants.LEFT);
+        logout.setToolTipText("Oturumu kapat ve giriş ekranına dön");
+        logout.addActionListener(e -> logout());
+
+        JPanel bottom = UI.transparent(new BorderLayout(0, 8));
+        bottom.add(userCard, BorderLayout.CENTER);
+        bottom.add(logout, BorderLayout.SOUTH);
+        side.add(bottom, BorderLayout.SOUTH);
+        return side;
+    }
+
+    private void addNav(JPanel list, Page page, String text, Icons.Type icon) {
+        JToggleButton b = new JToggleButton(text);
+        b.setIcon(Icons.of(icon, 17, MUTED));
+        b.setSelectedIcon(Icons.of(icon, 17, ACCENT));
+        b.setIconTextGap(12);
+        b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.putClientProperty(FlatClientProperties.STYLE, "arc:12; borderWidth:0; focusWidth:0; innerFocusWidth:0;"
+                + " background:" + hex(SIDEBAR) + "; hoverBackground:" + hex(SURFACE)
+                + "; selectedBackground:" + hex(ACCENT_SOFT) + "; selectedForeground:" + hex(ACCENT)
+                + "; foreground:" + hex(TEXT) + "; margin:10,14,10,14; font:+1");
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> go(page));
+        navGroup.add(b);
+        navButtons.put(page, b);
+        list.add(b);
+    }
+
+    private void refreshSidebarUser() {
+        User u = AuthService.get().currentUser();
+        sidebarAvatar.setUser(u);
+        sidebarName.setText(u != null ? u.name() : "Misafir");
+        sidebarPoints.setText("Puan: " + (u != null ? u.points() : 0) + " ★");
     }
 
     private void onAuthenticated(User user, String welcomeMessage) {
@@ -113,7 +219,6 @@ public class MainFrame extends JFrame implements Navigator {
         }
     }
 
-    @Override
     public void go(Page page) {
         if (!AuthService.get().isLoggedIn()) {
             rootCards.show(root, VIEW_AUTH);
@@ -123,27 +228,26 @@ public class MainFrame extends JFrame implements Navigator {
         JComponent c = pages.get(page);
         if (c instanceof Refreshable r) r.onShow();
         cards.show(content, page.name());
-        sidebar.select(page);
+
+        Page key = (page == Page.CUSTOMIZE || page == Page.CHECKOUT) ? Page.MENU : page;
+        JToggleButton b = navButtons.get(key);
+        if (b != null) b.setSelected(true);
     }
 
-    @Override
     public void customize(MenuItem item) {
         customizePage.open(item);
         go(Page.CUSTOMIZE);
     }
 
-    @Override
     public void edit(CartItem item) {
         customizePage.edit(item);
         go(Page.CUSTOMIZE);
     }
 
-    @Override
     public void toast(String title, String message) {
         Toast.show(this, title, message);
     }
 
-    @Override
     public void logout() {
         AuthService.get().logout();
         authPage.prepareForShow();

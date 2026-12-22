@@ -3,9 +3,9 @@ package com.rdm.coffeejava.ui.pages;
 import com.rdm.coffeejava.service.AppSettings;
 import com.rdm.coffeejava.service.Cart;
 import com.rdm.coffeejava.service.DiscountService;
-import com.rdm.coffeejava.ui.Navigator;
+import com.rdm.coffeejava.ui.MainFrame;
 import com.rdm.coffeejava.ui.UI;
-import com.rdm.coffeejava.ui.components.RoundedPanel;
+import com.rdm.coffeejava.ui.UI.RoundedPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -14,7 +14,7 @@ import static com.rdm.coffeejava.ui.Theme.*;
 
 /** Ayarlar. */
 public class SettingsPage extends JPanel {
-    public SettingsPage(Navigator nav) {
+    public SettingsPage(MainFrame nav) {
         super(new BorderLayout(0, 16));
         setBackground(BG);
         setBorder(UI.pad(20, 24, 20, 24));

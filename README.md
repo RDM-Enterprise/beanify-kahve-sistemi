@@ -21,13 +21,13 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
    - **Espresso / Matcha Shot:** `1–4` shot arası artırma/azaltma
    - **Şuruplar & Soslar:** Vanilya, Karamel ve Fındık şurubu pompa kontrolü (`0–4`)
    - **Tatlılık Derecesi & Ekstralar:** Tarçın, Krema, Çikolata Sosu, Ekstra Buz
-   - **Canlı Katmanlı Bardak Önizlemesi:** Seçilen malzemelere göre bardak boyutu, katmanlar, buz küpleri ve tarçın tanecikleri anlık çizilir; fiyat ve kalori (`kcal`) canlı hesaplanır
+   - **Kahve Görseli & Canlı Malzeme Özeti:** Ürünün kendi fotoğrafı orijinal oranında gösterilir; seçilen malzemeler anlık etiketlerle listelenir, fiyat ve kalori (`kcal`) canlı hesaplanır
 3. **Sepetim & Ödeme Sayfası**
    - Sepetteki özelleştirilmiş kahveleri görüntüleme, adet değiştirme, **Düzenle** ile tekrar atölyede açma veya silme
    - İndirim kodu desteği (`COFFEEJAVA10`, `OGRENCI15`, `HOSGELDIN25`)
    - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı), **Nakit (Kasada)**, **Coffee Java Pay / QR** (2x sadakat puanı)
 4. **Sipariş Takip & Barista Paneli**
-   - 4 adımlı canlı durum çubuğu (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve teslimat QR kodu
+   - 4 adımlı canlı durum göstergesi (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve sipariş numarası rozeti
    - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
 5. **Profilim & Ayarlar**
    - Sadakat puanı ilerleme çubuğu, `data/users.json` üzerine anlık kaydedilen **Bilgilerimi Düzenle** penceresi ve kullanıcıya özel sipariş geçmişi tablosu
@@ -101,8 +101,7 @@ src/main/java/com/rdm/coffeejava/
     ├── Theme.java               # FlatLaf koyu kahve teması ve renk paleti
     ├── ImageAssets.java         # PNG/JPG görsel ve ikon yükleyici & HiDPI önbellek
     ├── Icons.java               # images/icons/ altından PNG ikon okuyucu
-    ├── MainFrame.java           # Ana pencere, navigasyon ve barista zamanlayıcısı
-    ├── Sidebar.java             # Sol menü ve kullanıcı puan kartı
-    ├── components/              # CoffeeImage, LogoView, Avatar, LayeredCupView, StatusStepper, QrView...
-    └── pages/                   # MenuPage, CustomizePage, CheckoutPage, TrackingPage, BaristaPage, ProfilePage, SettingsPage
+    ├── UI.java                  # Ortak Swing bileşenleri (RoundedPanel, CoffeeImage, LogoView, Avatar, TagChip, Toast...)
+    ├── MainFrame.java           # Ana pencere, sol menü, navigasyon ve barista zamanlayıcısı
+    └── pages/                   # AuthPage, MenuPage, CustomizePage, CheckoutPage, TrackingPage, BaristaPage, ProfilePage, SettingsPage
 ```
