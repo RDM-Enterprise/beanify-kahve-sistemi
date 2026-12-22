@@ -193,7 +193,7 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
 
         model.setRowCount(0);
         var myOrders = OrderService.get().customerOrders();
-        countLabel.setText("Toplam " + myOrders.size() + " sipariş  •  data/orders.json");
+        countLabel.setText("Toplam " + myOrders.size() + " sipariş ");
         DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
         for (Order o : myOrders) {
             String branch = (o.branch() == null || o.branch().isBlank()) ? "-" : o.branch();
