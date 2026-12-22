@@ -7,21 +7,31 @@ import com.rdm.coffeejava.model.*;
 import com.rdm.coffeejava.model.MenuItem;
 import com.rdm.coffeejava.service.Cart;
 import com.rdm.coffeejava.ui.Icons;
-import com.rdm.coffeejava.ui.Navigator;
+import com.rdm.coffeejava.ui.MainFrame;
 import com.rdm.coffeejava.ui.Theme;
 import com.rdm.coffeejava.ui.UI;
-import com.rdm.coffeejava.ui.components.LayeredCupView;
-import com.rdm.coffeejava.ui.components.RoundedPanel;
+import com.rdm.coffeejava.ui.UI.CoffeeImage;
+import com.rdm.coffeejava.ui.UI.RoundedPanel;
+import com.rdm.coffeejava.ui.UI.TagChip;
+import com.rdm.coffeejava.ui.UI.WrapFlow;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 import static com.rdm.coffeejava.ui.Theme.*;
 
 /** Kahve Özelleştirme Atölyesi (Core Feature). */
 public class CustomizePage extends JPanel {
-    private final Navigator nav;
-    private final LayeredCupView cupView = new LayeredCupView();
+    private static final int PREVIEW_SIZE = 256;
+
+    private final MainFrame nav;
+    private final CoffeeImage previewImage = new CoffeeImage(null, PREVIEW_SIZE, PREVIEW_SIZE, 16);
+    private final JLabel previewName = UI.label("", 17, Font.BOLD, TEXT);
+    private final JLabel previewInfo = UI.muted("");
+    private final JPanel previewTags = UI.transparent(new WrapFlow(FlowLayout.CENTER, 6));
+
     private final JLabel titleLabel = UI.title("");
     private final JLabel subtitle = UI.muted("");
     private final JLabel priceLabel = UI.label("", 24, Font.BOLD, ACCENT);
@@ -34,7 +44,7 @@ public class CustomizePage extends JPanel {
     private CoffeeConfig.Builder builder;
     private CartItem editing;
 
-    public CustomizePage(Navigator nav) {
+    public CustomizePage(MainFrame nav) {
         super(new BorderLayout(0, 14));
         this.nav = nav;
         setBackground(BG);
@@ -43,7 +53,7 @@ public class CustomizePage extends JPanel {
         JPanel header = UI.vbox();
         JButton back = UI.link("Menüye Dön", MUTED);
         back.setIcon(Icons.of(Icons.Type.BACK, 14, MUTED));
-        back.addActionListener(e -> nav.go(editing == null ? Navigator.Page.MENU : Navigator.Page.CHECKOUT));
+        back.addActionListener(e -> nav.go(editing == null ? MainFrame.Page.MENU : MainFrame.Page.CHECKOUT));
         back.setAlignmentX(LEFT_ALIGNMENT);
         header.add(back);
         header.add(Box.createVerticalStrut(6));
@@ -61,8 +71,8 @@ public class CustomizePage extends JPanel {
         gc.weighty = 1;
         gc.gridy = 0;
         gc.gridx = 0; gc.weightx = 0.33; body.add(wrapTop(left), gc);
-        gc.gridx = 1; gc.weightx = 0.37; gc.insets = new Insets(0, 12, 0, 12); body.add(cupView, gc);
-        gc.gridx = 2; gc.weightx = 0.30; gc.insets = new Insets(0, 0, 0, 0); body.add(wrapTop(right), gc);
+        gc.gridx = 1; gc.weightx = 0.35; gc.insets = new Insets(0, 16, 0, 16); body.add(wrapTop(buildPreviewCard()), gc);
+        gc.gridx = 2; gc.weightx = 0.32; gc.insets = new Insets(0, 0, 0, 0); body.add(wrapTop(right), gc);
         add(body, BorderLayout.CENTER);
 
         RoundedPanel footer = new RoundedPanel(new BorderLayout(), SURFACE_2, 16);
@@ -77,6 +87,43 @@ public class CustomizePage extends JPanel {
         fr.add(submit);
         footer.add(fr, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
+    }
+
+    private JComponent buildPreviewCard() {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12), SURFACE_2, 16);
+        card.setBorderColor(BORDER);
+        card.setBorder(UI.pad(14, 16, 14, 16));
+
+        // Fotoğraf üstte ve altta gereksiz boşluk bırakmadan, 1:1 orijinal oranında sabit boyutta ortalanır
+        previewImage.setMaximumSize(new Dimension(PREVIEW_SIZE, PREVIEW_SIZE));
+        JPanel imgHolder = UI.transparent(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        imgHolder.add(previewImage);
+        card.add(imgHolder, BorderLayout.NORTH);
+
+        JPanel details = UI.transparent(new BorderLayout(0, 8));
+        JPanel titles = UI.vbox();
+        previewName.setAlignmentX(CENTER_ALIGNMENT);
+        previewInfo.setAlignmentX(CENTER_ALIGNMENT);
+        titles.add(previewName);
+        titles.add(Box.createVerticalStrut(3));
+        titles.add(previewInfo);
+        details.add(titles, BorderLayout.NORTH);
+
+        JPanel tagsWrap = UI.transparent(new BorderLayout(0, 4));
+        JLabel tagsTitle = UI.label("Seçilen Malzemeler", 12, Font.BOLD, MUTED);
+        tagsTitle.setHorizontalAlignment(SwingConstants.CENTER);
+        tagsWrap.add(tagsTitle, BorderLayout.NORTH);
+        tagsWrap.add(previewTags, BorderLayout.CENTER);
+        details.add(tagsWrap, BorderLayout.CENTER);
+
+        previewTags.addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) {
+                previewTags.revalidate();
+            }
+        });
+
+        card.add(details, BorderLayout.CENTER);
+        return card;
     }
 
     private static JComponent wrapTop(JComponent c) {
@@ -103,6 +150,7 @@ public class CustomizePage extends JPanel {
         MenuItem item = builder.item();
         titleLabel.setText("Kahveni Kendine Göre Tasarla: " + item.name());
         subtitle.setText(item.description() + "  •  Başlangıç fiyatı " + Theme.moneyShort(item.basePrice()));
+        previewImage.setItem(item);
         left.removeAll();
         right.removeAll();
 
@@ -219,7 +267,19 @@ public class CustomizePage extends JPanel {
     private void update() {
         CoffeeConfig c = builder.build();
         Beverage b = BeverageFactory.create(c);
-        cupView.setConfig(c);
+
+        previewName.setText(c.item().name());
+        previewInfo.setText((c.item().isCold() ? "Soğuk Kahve" : "Sıcak Kahve") + "  •  " + c.size().volume());
+
+        previewTags.removeAll();
+        String shotUnit = c.item().isMatcha() ? " Ölçü Matcha" : " Shot Espresso";
+        previewTags.add(new TagChip(c.shots() + shotUnit));
+        for (String tag : b.tags()) {
+            previewTags.add(new TagChip(tag));
+        }
+        previewTags.revalidate();
+        previewTags.repaint();
+
         priceLabel.setText(Theme.money(b.price()));
         kcalLabel.setText("Besin Değeri: ~" + b.calories() + " kcal");
         String unit = c.item().isMatcha() ? " Ölçü" : " Shot";
@@ -232,11 +292,11 @@ public class CustomizePage extends JPanel {
         if (editing == null) {
             Cart.get().add(c, 1);
             nav.toast(c.item().name() + " sepete eklendi", String.join(", ", BeverageFactory.create(c).tags()));
-            nav.go(Navigator.Page.MENU);
+            nav.go(MainFrame.Page.MENU);
         } else {
             Cart.get().replace(editing, c);
             nav.toast("Sepet güncellendi", c.item().name() + " düzenlendi.");
-            nav.go(Navigator.Page.CHECKOUT);
+            nav.go(MainFrame.Page.CHECKOUT);
         }
     }
 }
