@@ -65,14 +65,16 @@ public final class UserRepository {
 
     public synchronized User create(String name, String email, String phone, String rawPassword,
                                     UserRole role, String favoriteBranch) {
-        String id = String.format("USR-%d", 1001 + store.users.size());
+        UserRole effectiveRole = role == null ? UserRole.CUSTOMER : role;
+        String prefix = effectiveRole == UserRole.BARISTA ? User.BARISTA_ID_PREFIX : "USR";
+        String id = nextId(prefix);
         User user = new User(
                 id,
                 name.trim(),
                 normalizeEmail(email),
                 phone == null ? "" : phone.trim(),
                 hashPassword(rawPassword),
-                role == null ? UserRole.CUSTOMER : role,
+                effectiveRole,
                 User.WELCOME_POINTS,
                 favoriteBranch == null || favoriteBranch.isBlank() ? AppSettings.BRANCHES.get(0) : favoriteBranch,
                 "",
@@ -81,6 +83,20 @@ public final class UserRepository {
         store.users.add(user);
         save();
         return user;
+    }
+
+    private String nextId(String prefix) {
+        String head = prefix + "-";
+        int max = 1000;
+        for (User u : store.users) {
+            if (u.id() != null && u.id().toUpperCase(Locale.ROOT).startsWith(head)) {
+                try {
+                    int n = Integer.parseInt(u.id().substring(head.length()).trim());
+                    if (n > max) max = n;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return head + (max + 1);
     }
 
     public synchronized void save() {
@@ -135,7 +151,7 @@ public final class UserRepository {
                 hashPassword("123456"), UserRole.CUSTOMER, 750,
                 AppSettings.BRANCHES.get(0), "brand/avatar.png", now));
         this.store.users.add(new User(
-                "USR-1002", "Basri Arın", "barista@coffeejava.app", "0553 791 57 00",
+                "BSR-1001", "Basri Arın", "barista@coffeejava.app", "0553 791 57 00",
                 hashPassword("123456"), UserRole.BARISTA, 320,
                 AppSettings.BRANCHES.get(0), "", now));
         save();

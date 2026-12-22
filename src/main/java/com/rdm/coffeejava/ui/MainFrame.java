@@ -5,7 +5,6 @@ import com.rdm.coffeejava.model.CartItem;
 import com.rdm.coffeejava.model.MenuItem;
 import com.rdm.coffeejava.model.Order;
 import com.rdm.coffeejava.model.User;
-import com.rdm.coffeejava.model.UserRole;
 import com.rdm.coffeejava.service.AppSettings;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
@@ -46,6 +45,7 @@ public class MainFrame extends JFrame {
     private final Map<Page, JComponent> pages = new EnumMap<>(Page.class);
 
     // Yan menü bileşenleri
+    private final JPanel navList = UI.transparent(new GridLayout(0, 1, 0, 6));
     private final Map<Page, JToggleButton> navButtons = new EnumMap<>(Page.class);
     private final ButtonGroup navGroup = new ButtonGroup();
     private final Avatar sidebarAvatar = new Avatar(AuthService.get().currentUser(), 36);
@@ -132,12 +132,12 @@ public class MainFrame extends JFrame {
         brand.add(tag);
         brand.add(Box.createVerticalStrut(26));
 
-        JPanel navList = UI.transparent(new GridLayout(0, 1, 0, 6));
         addNav(navList, Page.MENU, "Sipariş Ver", Icons.Type.CUP);
         addNav(navList, Page.TRACKING, "Sipariş Takip", Icons.Type.CLOCK);
         addNav(navList, Page.PROFILE, "Profilim", Icons.Type.USER);
         addNav(navList, Page.BARISTA, "Barista Paneli", Icons.Type.BARISTA);
         addNav(navList, Page.SETTINGS, "Ayarlar", Icons.Type.GEAR);
+        updateBaristaNavVisibility(AuthService.get().currentUser());
 
         JPanel top = UI.transparent(new BorderLayout());
         top.add(brand, BorderLayout.NORTH);
@@ -192,11 +192,35 @@ public class MainFrame extends JFrame {
         sidebarAvatar.setUser(u);
         sidebarName.setText(u != null ? u.name() : "Misafir");
         sidebarPoints.setText("Puan: " + (u != null ? u.points() : 0) + " ★");
+        updateBaristaNavVisibility(u);
+    }
+
+    /** Barista Paneli sekmesini yalnızca kodu BSR ile başlayan kullanıcılara gösterir. */
+    private void updateBaristaNavVisibility(User u) {
+        JToggleButton baristaBtn = navButtons.get(Page.BARISTA);
+        if (baristaBtn == null) return;
+        boolean allowed = u != null && u.canAccessBaristaPanel();
+        boolean present = baristaBtn.getParent() == navList;
+        if (allowed && !present) {
+            int settingsIdx = navList.getComponentZOrder(navButtons.get(Page.SETTINGS));
+            if (settingsIdx >= 0) {
+                navList.add(baristaBtn, settingsIdx);
+            } else {
+                navList.add(baristaBtn);
+            }
+            navList.revalidate();
+            navList.repaint();
+        } else if (!allowed && present) {
+            navList.remove(baristaBtn);
+            navList.revalidate();
+            navList.repaint();
+        }
     }
 
     private void onAuthenticated(User user, String welcomeMessage) {
+        updateBaristaNavVisibility(user);
         rootCards.show(root, VIEW_APP);
-        go(user.role() == UserRole.BARISTA ? Page.BARISTA : Page.MENU);
+        go(user.canAccessBaristaPanel() ? Page.BARISTA : Page.MENU);
         SwingUtilities.invokeLater(() -> toast(welcomeMessage,
                 user.membershipTier() + "  •  Puan: " + user.points() + " ★"));
     }
@@ -223,6 +247,11 @@ public class MainFrame extends JFrame {
         if (!AuthService.get().isLoggedIn()) {
             rootCards.show(root, VIEW_AUTH);
             return;
+        }
+        User current = AuthService.get().currentUser();
+        if (page == Page.BARISTA && (current == null || !current.canAccessBaristaPanel())) {
+            toast("Yetkisiz Erişim", "Barista Paneline yalnızca BSR kodlu kullanıcılar ulaşabilir.");
+            page = Page.MENU;
         }
         rootCards.show(root, VIEW_APP);
         JComponent c = pages.get(page);

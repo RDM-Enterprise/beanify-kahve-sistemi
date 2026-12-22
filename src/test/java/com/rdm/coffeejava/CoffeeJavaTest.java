@@ -166,4 +166,35 @@ class CoffeeJavaTest {
         assertEquals(User.WELCOME_POINTS + 45, reloaded.currentUser().points());
         assertEquals("Beşiktaş Çarşı Şubesi", reloaded.currentUser().favoriteBranch());
     }
+
+    @Test
+    void onlyBsrPrefixedUsersCanAccessBaristaPanel(@TempDir Path tempDir) {
+        Path jsonFile = tempDir.resolve("data").resolve("users.json");
+        AuthService auth = new AuthService(new UserRepository(jsonFile));
+
+        // USR-1001 müşteri erişememeli
+        AuthResult customerLogin = auth.login("sabri@coffeejava.app", "123456", false);
+        assertTrue(customerLogin.success());
+        assertEquals("USR-1001", customerLogin.user().id());
+        assertFalse(customerLogin.user().canAccessBaristaPanel());
+
+        // BSR-1001 barista erişebilmeli
+        AuthResult baristaLogin = auth.login("barista@coffeejava.app", "123456", false);
+        assertTrue(baristaLogin.success());
+        assertEquals("BSR-1001", baristaLogin.user().id());
+        assertTrue(baristaLogin.user().canAccessBaristaPanel());
+
+        // Yeni kayıt olan kullanıcı USR-1002 kodu alır ve barista paneline erişemez
+        AuthResult newReg = auth.register("Ali Demir", "ali@ornek.com", "0500 222 33 44",
+                "secret123", "secret123", AppSettings.BRANCHES.get(0));
+        assertTrue(newReg.success());
+        assertEquals("USR-1002", newReg.user().id());
+        assertFalse(newReg.user().canAccessBaristaPanel());
+
+        // Rolü BARISTA olsa bile kodu USR olan kullanıcı erişememeli; kodu BSR olan erişebilmeli
+        User usrWithBaristaRole = new User("USR-9999", "Test", "t1@ornek.com", "", "", UserRole.BARISTA, 0, "", "", "");
+        User bsrUser = new User("BSR-2002", "Test Barista", "t2@ornek.com", "", "", UserRole.CUSTOMER, 0, "", "", "");
+        assertFalse(usrWithBaristaRole.canAccessBaristaPanel());
+        assertTrue(bsrUser.canAccessBaristaPanel());
+    }
 }

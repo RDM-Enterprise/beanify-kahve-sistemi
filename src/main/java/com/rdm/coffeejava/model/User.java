@@ -8,6 +8,7 @@ import java.util.Locale;
 public final class User {
     public static final int REWARD_THRESHOLD = 1000;
     public static final int WELCOME_POINTS = 100;
+    public static final String BARISTA_ID_PREFIX = "BSR";
 
     private String id;
     private String name;
@@ -55,9 +56,14 @@ public final class User {
     public void setAvatar(String avatar) { this.avatar = avatar; }
     public void addPoints(int p) { this.points += Math.max(0, p); }
 
+    /** Kullanıcı kodu BSR ile başlıyorsa Barista Paneline erişebilir (USR kodlular erişemez). */
+    public boolean canAccessBaristaPanel() {
+        return id != null && id.trim().toUpperCase(Locale.ROOT).startsWith(BARISTA_ID_PREFIX);
+    }
+
     /** Sadakat puanına göre üyelik seviyesi. */
     public String membershipTier() {
-        if (role() == UserRole.BARISTA) return "Coffee Java Barista Ekibi";
+        if (canAccessBaristaPanel()) return "Coffee Java Barista Ekibi";
         if (points >= 1500) return "Coffee Java Platinum Üye";
         if (points >= 500) return "Coffee Java Gold Üye";
         return "Coffee Java Standart Üye";

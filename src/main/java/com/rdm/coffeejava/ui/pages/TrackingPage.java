@@ -3,7 +3,9 @@ package com.rdm.coffeejava.ui.pages;
 import com.rdm.coffeejava.model.CartItem;
 import com.rdm.coffeejava.model.Order;
 import com.rdm.coffeejava.model.OrderStatus;
+import com.rdm.coffeejava.model.User;
 import com.rdm.coffeejava.service.AppSettings;
+import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
 import com.rdm.coffeejava.ui.Icons;
 import com.rdm.coffeejava.ui.MainFrame;
@@ -18,10 +20,12 @@ import java.util.Optional;
 
 import static com.rdm.coffeejava.ui.Theme.*;
 
-/** Sipariş Takip & Barista ekranı. */
+/** Sipariş Takip ekranı (BSR kodlu kullanıcılar için aktif barista kuyruğuyla birlikte). */
 public class TrackingPage extends JPanel implements MainFrame.Refreshable {
     private final MainFrame nav;
+    private final JLabel pageTitle = UI.title("Sipariş Takip");
     private final RoundedPanel top = new RoundedPanel(new BorderLayout(20, 0), SURFACE, 18);
+    private final BaristaPage.QueuePanel queuePanel = new BaristaPage.QueuePanel("Barista Sipariş Kuyruğu (Aktif)");
 
     public TrackingPage(MainFrame nav) {
         super(new BorderLayout(0, 16));
@@ -29,21 +33,27 @@ public class TrackingPage extends JPanel implements MainFrame.Refreshable {
         setBackground(BG);
         setBorder(UI.pad(20, 24, 20, 24));
 
-        add(UI.title("Sipariş Takip & Barista"), BorderLayout.NORTH);
+        add(pageTitle, BorderLayout.NORTH);
 
         JPanel center = UI.transparent(new BorderLayout(0, 16));
         top.setBorderColor(BORDER);
         top.setBorder(UI.pad(18, 20, 18, 20));
         center.add(top, BorderLayout.NORTH);
-        center.add(new BaristaPage.QueuePanel("Barista Sipariş Kuyruğu (Aktif)"), BorderLayout.CENTER);
+        center.add(queuePanel, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
 
+        AuthService.get().addListener(this::onShow);
         OrderService.get().addListener(o -> onShow());
         onShow();
     }
 
     @Override
     public void onShow() {
+        User current = AuthService.get().currentUser();
+        boolean isBarista = current != null && current.canAccessBaristaPanel();
+        pageTitle.setText(isBarista ? "Sipariş Takip & Barista" : "Sipariş Takip");
+        queuePanel.setVisible(isBarista);
+
         top.removeAll();
         Optional<Order> opt = OrderService.get().latestCustomerOrder();
         if (opt.isEmpty()) {

@@ -2,7 +2,9 @@ package com.rdm.coffeejava.ui.pages;
 
 import com.rdm.coffeejava.model.Order;
 import com.rdm.coffeejava.model.OrderStatus;
+import com.rdm.coffeejava.model.User;
 import com.rdm.coffeejava.service.AppSettings;
+import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
 import com.rdm.coffeejava.ui.Icons;
 import com.rdm.coffeejava.ui.MainFrame;
@@ -76,6 +78,7 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
             holder.add(list, BorderLayout.NORTH);
             add(UI.scroll(holder), BorderLayout.CENTER);
             OrderService.get().addListener(o -> refresh());
+            AuthService.get().addListener(this::refresh);
             refresh();
         }
 
@@ -104,12 +107,15 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
             JLabel time = UI.label(o.estimatedMinutes() > 0 ? o.estimatedMinutes() + " dk" : "Hazır", 12.5f, Font.PLAIN, ACCENT);
             time.setIcon(Icons.of(Icons.Type.CLOCK, 13, ACCENT));
             right.add(time);
-            JButton action = highlight || o.status().ordinal() > 0
-                    ? UI.primary(o.status().actionLabel())
-                    : UI.secondary(o.status().actionLabel());
-            action.putClientProperty("JButton.buttonType", null);
-            action.addActionListener(e -> OrderService.get().advance(o));
-            right.add(action);
+            User current = AuthService.get().currentUser();
+            if (current != null && current.canAccessBaristaPanel()) {
+                JButton action = highlight || o.status().ordinal() > 0
+                        ? UI.primary(o.status().actionLabel())
+                        : UI.secondary(o.status().actionLabel());
+                action.putClientProperty("JButton.buttonType", null);
+                action.addActionListener(e -> OrderService.get().advance(o));
+                right.add(action);
+            }
             p.add(right, BorderLayout.EAST);
             return p;
         }
