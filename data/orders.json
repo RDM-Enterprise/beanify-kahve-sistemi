@@ -1,5 +1,5 @@
 {
-  "nextOrderNumber": 1051,
+  "nextOrderNumber": 1053,
   "ordersByUser": {
     "USR-1001": [
       {
@@ -118,6 +118,54 @@
             "size": "MEDIUM",
             "milk": "WHOLE",
             "shots": 1,
+            "syrups": {},
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1051,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Kredi / Banka Kartı",
+        "total": 115.0,
+        "status": "RECEIVED",
+        "createdAt": "2026-12-22 20:41",
+        "items": [
+          {
+            "itemId": "americano",
+            "itemName": "Americano",
+            "quantity": 1,
+            "size": "MEDIUM",
+            "milk": "NONE",
+            "shots": 2,
+            "syrups": {},
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1052,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Nakit (Kasada)",
+        "total": 140.0,
+        "status": "RECEIVED",
+        "createdAt": "2026-12-22 20:41",
+        "items": [
+          {
+            "itemId": "flatwhite",
+            "itemName": "Flat White",
+            "quantity": 1,
+            "size": "MEDIUM",
+            "milk": "WHOLE",
+            "shots": 2,
             "syrups": {},
             "sweetness": "MEDIUM",
             "extras": []
