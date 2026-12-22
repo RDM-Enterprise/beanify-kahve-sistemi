@@ -4,7 +4,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 
 ## Canlı Web Sürümü (GitHub Pages)
 
-- **Web Adresi:** https://rdm-enterprise.github.io/beanify-kahve-sistemi/
+- **Web Adresi:** https://rdm-enterprise.github.io/coffeejava/
 - Her `main` push işleminde `.github/workflows/pages.yml` otomatik olarak:
   1. Web arayüzünü (`web/`), gerçek kahve görsellerini (`src/main/resources/images/`) ve başlangıç JSON verilerini (`data/`) birleştirir.
   2. Java 21 + Maven ile güncel `coffee-java.jar` masaüstü paketini derleyip sitedeki **Masaüstü (.jar) İndir** butonuna bağlar.
