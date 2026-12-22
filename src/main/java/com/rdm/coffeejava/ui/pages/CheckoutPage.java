@@ -3,6 +3,7 @@ package com.rdm.coffeejava.ui.pages;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.rdm.coffeejava.model.CartItem;
 import com.rdm.coffeejava.model.Order;
+import com.rdm.coffeejava.model.User;
 import com.rdm.coffeejava.payment.*;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.Cart;
@@ -26,23 +27,30 @@ import java.util.Optional;
 import static com.rdm.coffeejava.ui.Theme.*;
 
 /** Sepetim & Ödeme sayfası. */
-public class CheckoutPage extends JPanel {
+public class CheckoutPage extends JPanel implements MainFrame.Refreshable {
     private final MainFrame nav;
     private final JPanel list = UI.vbox();
     private final JLabel subtotal = UI.label("", 13.5f, Font.PLAIN, TEXT);
+    private final JLabel rewardDiscount = UI.label("", 13.5f, Font.BOLD, SUCCESS);
+    private final JPanel rewardSummaryRow;
     private final JLabel discount = UI.label("", 13.5f, Font.PLAIN, DANGER);
     private final JLabel discountName = UI.label("İndirim:", 13.5f, Font.PLAIN, MUTED);
     private final JLabel total = UI.label("", 22, Font.BOLD, ACCENT);
+
+    private final JToggleButton rewardBtn = UI.tile("1000 ★ ile 1 Kahve Ücretsiz Al");
+    private final JLabel rewardStatus = UI.muted(" ");
+
     private final JTextField code = new JTextField();
     private final JLabel codeStatus = UI.muted(" ");
     private final JButton pay = UI.primary("");
     private final JToggleButton cardBtn = UI.tile("Kredi / Banka Kartı");
     private final JToggleButton cashBtn = UI.tile("Nakit (Kasada)");
-    private final JToggleButton qrBtn = UI.tile("Coffee Java Pay / QR  (2x puan)");
 
     public CheckoutPage(MainFrame nav) {
         super(new BorderLayout(18, 0));
         this.nav = nav;
+        this.rewardSummaryRow = UI.summaryRow(
+                UI.label("Ücretsiz Kahve (1000 ★):", 13.5f, Font.PLAIN, SUCCESS), rewardDiscount);
         setBackground(BG);
         setBorder(UI.pad(18, 24, 20, 24));
 
@@ -66,6 +74,12 @@ public class CheckoutPage extends JPanel {
         add(summary(), BorderLayout.EAST);
 
         Cart.get().addListener(this::refresh);
+        AuthService.get().addListener(this::refresh);
+        refresh();
+    }
+
+    @Override
+    public void onShow() {
         refresh();
     }
 
@@ -78,10 +92,22 @@ public class CheckoutPage extends JPanel {
 
         UI.addRow(box, UI.label("Sipariş Özeti", 17, Font.BOLD, TEXT), 14);
         UI.addRow(box, UI.summaryRow(UI.label("Ara Toplam:", 13.5f, Font.PLAIN, MUTED), subtotal), 8);
+        UI.addRow(box, rewardSummaryRow, 8);
         UI.addRow(box, UI.summaryRow(discountName, discount), 12);
         UI.addRow(box, UI.separator(), 12);
         UI.addRow(box, UI.summaryRow(UI.label("Genel Toplam:", 16, Font.BOLD, TEXT), total), 16);
 
+        // --- 1000 Puan Ücretsiz Kahve Ödülü ---
+        UI.addRow(box, UI.section("Sadakat Ödülü (1000 ★)"), 6);
+        rewardBtn.setIcon(Icons.of(Icons.Type.STAR, 16, MUTED));
+        rewardBtn.setSelectedIcon(Icons.of(Icons.Type.STAR, 16, ACCENT));
+        rewardBtn.setIconTextGap(10);
+        rewardBtn.setHorizontalAlignment(SwingConstants.LEFT);
+        rewardBtn.addActionListener(e -> Cart.get().setUseFreeCoffeeReward(rewardBtn.isSelected()));
+        UI.addRow(box, rewardBtn, 4);
+        UI.addRow(box, rewardStatus, 14);
+
+        // --- İndirim Kodu ---
         code.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "İndirim Kodu Gir");
         code.putClientProperty(FlatClientProperties.STYLE, "margin:6,10,6,10");
         code.setToolTipText("Deneyin: " + String.join(", ", DiscountService.codes()));
@@ -94,12 +120,12 @@ public class CheckoutPage extends JPanel {
         UI.addRow(box, codeRow, 4);
         UI.addRow(box, codeStatus, 14);
 
+        // --- Ödeme Yöntemi (Yalnızca Kredi/Banka Kartı ve Nakit) ---
         UI.addRow(box, UI.section("Ödeme Yöntemi"), 8);
         ButtonGroup g = new ButtonGroup();
         JPanel methods = UI.transparent(new GridLayout(0, 1, 0, 8));
         setup(cardBtn, Icons.Type.CARD, g, methods);
         setup(cashBtn, Icons.Type.CASH, g, methods);
-        setup(qrBtn, Icons.Type.QR, g, methods);
         cardBtn.setSelected(true);
         UI.addRow(box, methods, 18);
 
@@ -141,6 +167,15 @@ public class CheckoutPage extends JPanel {
 
     private void refresh() {
         Cart cart = Cart.get();
+        User u = AuthService.get().currentUser();
+        int pts = u != null ? u.points() : 0;
+        boolean hasRewardRight = u != null && u.canRedeemFreeCoffee();
+
+        if ((!hasRewardRight || cart.isEmpty()) && cart.useFreeCoffeeReward()) {
+            cart.setUseFreeCoffeeReward(false);
+            return;
+        }
+
         list.removeAll();
         if (cart.isEmpty()) {
             RoundedPanel empty = new RoundedPanel(new BorderLayout(), SURFACE, 18);
@@ -152,12 +187,40 @@ public class CheckoutPage extends JPanel {
         }
         for (CartItem item : cart.items()) UI.addRow(list, row(item), 12);
 
+        boolean usingReward = cart.useFreeCoffeeReward();
+        rewardBtn.setEnabled(hasRewardRight && !cart.isEmpty());
+        rewardBtn.setSelected(usingReward);
+        if (hasRewardRight) {
+            rewardBtn.setText(usingReward
+                    ? "Ücretsiz Kahve Uygulandı (-1000 ★)"
+                    : "1000 ★ ile 1 Kahve Ücretsiz Al");
+            rewardStatus.setForeground(usingReward ? SUCCESS : ACCENT);
+            rewardStatus.setText(usingReward
+                    ? "Sipariş onaylandığında 1000 ★ düşülecek (Kalan: " + (pts - User.REWARD_THRESHOLD) + " ★)"
+                    : "Puanınız: " + pts + " ★ (" + u.availableFreeCoffees() + " adet ücretsiz kahve hakkı)");
+        } else {
+            rewardBtn.setText("1000 ★ ile 1 Kahve Ücretsiz Al");
+            rewardStatus.setForeground(MUTED);
+            rewardStatus.setText("Puanınız: " + pts + " / " + User.REWARD_THRESHOLD + " ★ ("
+                    + Math.max(0, User.REWARD_THRESHOLD - pts) + " ★ kaldı)");
+        }
+
+        rewardSummaryRow.setVisible(usingReward);
+        rewardDiscount.setText("-" + Theme.money(cart.freeCoffeeDiscountAmount()));
+
         subtotal.setText(Theme.money(cart.subtotal()));
         discountName.setText(cart.discount() == Discount.NONE ? "İndirim:" : "İndirim (" + cart.discount().code() + "):");
         discount.setText("-" + Theme.money(cart.discountAmount()));
         total.setText(Theme.money(cart.total()));
-        pay.setText("Siparişi Tamamla & Öde (" + Theme.money(cart.total()) + ")");
+
+        boolean freeOrder = !cart.isEmpty() && usingReward && cart.total() <= 0.001;
+        cardBtn.setEnabled(!freeOrder);
+        cashBtn.setEnabled(!freeOrder);
+        pay.setText(freeOrder
+                ? "Ücretsiz Kahveyi Al (-1000 ★)"
+                : "Siparişi Tamamla & Öde (" + Theme.money(cart.total()) + ")");
         pay.setEnabled(!cart.isEmpty());
+
         if (cart.discount() == Discount.NONE && !code.getText().isBlank() && codeStatus.getForeground() == SUCCESS) {
             code.setText("");
             codeStatus.setText(" ");
@@ -213,7 +276,6 @@ public class CheckoutPage extends JPanel {
 
     private Optional<PaymentMethod> selectedMethod() {
         if (cashBtn.isSelected()) return Optional.of(new CashPayment());
-        if (qrBtn.isSelected()) return Optional.of(new CoffeeJavaPayPayment());
         return askCardDialog().map(CardPayment::new);
     }
 
@@ -257,23 +319,59 @@ public class CheckoutPage extends JPanel {
     private void pay() {
         Cart cart = Cart.get();
         if (cart.isEmpty()) return;
-        Optional<PaymentMethod> method = selectedMethod();
-        if (method.isEmpty()) return;
-        PaymentMethod pm = method.get();
-        double amount = cart.total();
-        PaymentResult result = pm.pay(amount);
-        if (!result.success()) {
-            JOptionPane.showMessageDialog(this, result.message(), "Ödeme Başarısız", JOptionPane.ERROR_MESSAGE);
+
+        boolean redeemReward = cart.useFreeCoffeeReward();
+        User current = AuthService.get().currentUser();
+        if (redeemReward && (current == null || !current.canRedeemFreeCoffee())) {
+            JOptionPane.showMessageDialog(this,
+                    "Ücretsiz kahve ödülü için en az " + User.REWARD_THRESHOLD + " ★ puan gereklidir.",
+                    "Yetersiz Puan", JOptionPane.WARNING_MESSAGE);
+            cart.setUseFreeCoffeeReward(false);
             return;
         }
-        int earned = (int) (amount / 10) * pm.pointMultiplier();
-        AuthService.get().addPointsToCurrentUser(earned);
-        Order order = OrderService.get().place(cart.items(), amount, pm.name());
+
+        double amount = cart.total();
+        String paymentName;
+        String paymentMessage;
+        int earned = 0;
+
+        if (redeemReward && amount <= 0.001) {
+            paymentName = "Ücretsiz Kahve (1000 ★)";
+            paymentMessage = "1000 ★ sadakat puanınız kullanılarak kahveniz ücretsiz alındı.";
+            amount = 0.0;
+        } else {
+            Optional<PaymentMethod> method = selectedMethod();
+            if (method.isEmpty()) return;
+            PaymentMethod pm = method.get();
+            PaymentResult result = pm.pay(amount);
+            if (!result.success()) {
+                JOptionPane.showMessageDialog(this, result.message(), "Ödeme Başarısız", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            paymentName = redeemReward ? pm.name() + " + 1000 ★ Ödül" : pm.name();
+            paymentMessage = result.message();
+            earned = (int) (amount / 10) * pm.pointMultiplier();
+        }
+
+        if (redeemReward) {
+            AuthService.get().spendPointsFromCurrentUser(User.REWARD_THRESHOLD);
+        }
+        if (earned > 0) {
+            AuthService.get().addPointsToCurrentUser(earned);
+        }
+
+        Order order = OrderService.get().place(cart.items(), amount, paymentName);
         cart.clear();
+
+        User updated = AuthService.get().currentUser();
+        int remainingPts = updated != null ? updated.points() : 0;
+        String pointsHtml = (redeemReward ? "<br>Kullanılan ödül puanı: <b>-" + User.REWARD_THRESHOLD + " ★</b>" : "")
+                + "<br>Kazanılan puan: <b>+" + earned + " ★</b>"
+                + "<br>Güncel puan bakiyesi: <b>" + remainingPts + " ★</b>";
+
         JOptionPane.showMessageDialog(this,
-                "<html><b>Sipariş #" + order.number() + " alındı!</b><br><br>" + result.message()
-                        + "<br>Kazanılan puan: <b>+" + earned + "</b></html>",
-                "Ödeme Başarılı", JOptionPane.INFORMATION_MESSAGE);
+                "<html><b>Sipariş #" + order.number() + " alındı!</b><br><br>" + paymentMessage + pointsHtml + "</html>",
+                "Sipariş Onaylandı", JOptionPane.INFORMATION_MESSAGE);
         nav.go(MainFrame.Page.TRACKING);
     }
 }

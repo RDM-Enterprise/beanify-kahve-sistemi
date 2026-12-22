@@ -3,7 +3,6 @@ package com.rdm.coffeejava;
 import com.rdm.coffeejava.decorator.Beverage;
 import com.rdm.coffeejava.decorator.BeverageFactory;
 import com.rdm.coffeejava.model.*;
-import com.rdm.coffeejava.payment.CoffeeJavaPayPayment;
 import com.rdm.coffeejava.payment.CardPayment;
 import com.rdm.coffeejava.payment.CashPayment;
 import com.rdm.coffeejava.service.*;
@@ -84,13 +83,12 @@ class CoffeeJavaTest {
     }
 
     @Test
-    void paymentStrategiesValidateAndComputeMultipliers() {
+    void paymentStrategiesValidateCardAndCash() {
         assertTrue(CardPayment.isValid("4242 4242 4242 4242"));
         assertFalse(CardPayment.isValid("4242 4242 4242 4243"));
         assertFalse(new CardPayment("1234").pay(100).success());
         assertTrue(new CardPayment("4242424242424242").pay(100).success());
         assertTrue(new CashPayment().pay(100).success());
-        assertEquals(2, new CoffeeJavaPayPayment().pointMultiplier());
     }
 
     @Test
@@ -215,7 +213,7 @@ class CoffeeJavaTest {
                 .syrup(Syrup.HAZELNUT, 2)
                 .extra(Extra.CREAM, true)
                 .build();
-        Order sabriPlaced = orders.place(List.of(new CartItem(sabriCoffee, 2)), 390.0, "Coffee Java Pay / QR");
+        Order sabriPlaced = orders.place(List.of(new CartItem(sabriCoffee, 2)), 390.0, "Kredi / Banka Kartı");
         orders.advance(sabriPlaced); // PREPARING olarak diske kaydedilmeli
 
         // 2) Yeni kayıt olan kullanıcı (USR-1002) başka kimsenin siparişini görmemeli
@@ -257,5 +255,118 @@ class CoffeeJavaTest {
         List<Order> basriHistory = restartedOrders.customerOrders();
         assertTrue(basriHistory.stream().allMatch(o -> "BSR-1001".equals(o.userId())));
         assertFalse(basriHistory.stream().anyMatch(o -> o.number() == sabriPlaced.number()));
+    }
+
+    @Test
+    void freeCoffeeRewardAppliesInCartAndDeductsThousandPoints(@TempDir Path tempDir) {
+        Path usersJson = tempDir.resolve("data").resolve("users.json");
+        AuthService auth = new AuthService(new UserRepository(usersJson));
+        auth.login("sabri@coffeejava.app", "123456", false); // başlangıç 750 puan
+        assertFalse(auth.currentUser().canRedeemFreeCoffee());
+        assertFalse(auth.spendPointsFromCurrentUser(User.REWARD_THRESHOLD));
+
+        // 300 puan daha kazanınca 1050 puana ulaşır ve ücretsiz kahve hakkı açılır
+        auth.addPointsToCurrentUser(300);
+        assertEquals(1050, auth.currentUser().points());
+        assertTrue(auth.currentUser().canRedeemFreeCoffee());
+        assertEquals(1, auth.currentUser().availableFreeCoffees());
+
+        // Tek kahvelik sepette ücretsiz kahve ödülü tutarı 0 TL yapar
+        CoffeeConfig latte = CoffeeConfig.defaultFor(MenuRepository.byId("latte")); // 135 TL
+        Cart.get().add(latte, 1);
+        Cart.get().setUseFreeCoffeeReward(true);
+        assertEquals(135.0, Cart.get().freeCoffeeDiscountAmount(), 0.001);
+        assertEquals(0.0, Cart.get().total(), 0.001);
+
+        // İkinci bir kahve eklendiğinde yalnızca 1 kahve ücretsiz olur
+        CoffeeConfig americano = CoffeeConfig.defaultFor(MenuRepository.byId("americano")); // 115 TL
+        Cart.get().add(americano, 1);
+        assertEquals(135.0, Cart.get().freeCoffeeDiscountAmount(), 0.001);
+        assertEquals(115.0, Cart.get().total(), 0.001);
+
+        // Sipariş onaylandığında 1000 puan düşer ve JSON'a kalıcı yazılır
+        assertTrue(auth.spendPointsFromCurrentUser(User.REWARD_THRESHOLD));
+        assertEquals(50, auth.currentUser().points());
+        assertFalse(auth.currentUser().canRedeemFreeCoffee());
+
+        AuthService reloaded = new AuthService(new UserRepository(usersJson));
+        reloaded.login("sabri@coffeejava.app", "123456", false);
+        assertEquals(50, reloaded.currentUser().points());
+    }
+
+    @Test
+    void deleteCurrentAccountRemovesUserAndOrdersFromJson(@TempDir Path tempDir) {
+        Path usersJson = tempDir.resolve("data").resolve("users.json");
+        Path ordersJson = tempDir.resolve("data").resolve("orders.json");
+
+        AuthService auth = new AuthService(new UserRepository(usersJson));
+        OrderService orders = new OrderService(new OrderRepository(ordersJson), auth::currentUser);
+
+        User user = auth.register("Caner Aydın", "caner@ornek.com", "0500 444 55 66",
+                "secret123", "secret123", AppSettings.BRANCHES.get(0)).user();
+        orders.place(List.of(new CartItem(CoffeeConfig.defaultFor(MenuRepository.byId("espresso")), 1)),
+                105.0, "Nakit (Kasada)");
+        assertEquals(1, orders.ordersForUser(user).size());
+
+        orders.removeOrdersForUser(user);
+        AuthResult del = auth.deleteCurrentAccount();
+        assertTrue(del.success());
+        assertFalse(auth.isLoggedIn());
+        assertTrue(orders.ordersForUser(user).isEmpty());
+
+        // Yeniden yüklendiğinde kullanıcı ve siparişleri kalıcı olarak silinmiş olmalı
+        AuthService reloadedAuth = new AuthService(new UserRepository(usersJson));
+        OrderService reloadedOrders = new OrderService(new OrderRepository(ordersJson), reloadedAuth::currentUser);
+        assertFalse(reloadedAuth.login("caner@ornek.com", "secret123", false).success());
+        assertTrue(reloadedOrders.ordersForUser(user).isEmpty());
+    }
+
+    @Test
+    void trackedOrderPrioritizesActiveOrdersForCustomerAndBaristaAndSyncsAcrossInstances(@TempDir Path tempDir) throws Exception {
+        Path usersJson = tempDir.resolve("data").resolve("users.json");
+        Path ordersJson = tempDir.resolve("data").resolve("orders.json");
+
+        AuthService auth = new AuthService(new UserRepository(usersJson));
+        OrderService orders = new OrderService(new OrderRepository(ordersJson), auth::currentUser);
+
+        // Müşteri (USR-1001) arka arkaya 3 sipariş verir; sonuncusu (#3) teslim edilse bile aktif olanlar üstte görünmeli
+        auth.login("sabri@coffeejava.app", "123456", false);
+        CoffeeConfig cfg = CoffeeConfig.defaultFor(MenuRepository.byId("latte"));
+        Order o1 = orders.place(List.of(new CartItem(cfg, 1)), 135.0, "Kredi / Banka Kartı");
+        Order o2 = orders.place(List.of(new CartItem(cfg, 1)), 135.0, "Nakit (Kasada)");
+        Order o3 = orders.place(List.of(new CartItem(cfg, 1)), 0.0, "Ücretsiz Kahve (1000 ★)");
+
+        // o3 tamamen teslim edildi, o2 READY, o1 RECEIVED
+        orders.advance(o3);
+        orders.advance(o3);
+        orders.advance(o3); // DELIVERED
+        orders.advance(o2);
+        orders.advance(o2); // READY
+
+        // Müşteri ekranında teslim edilmiş o3'te takılı kalmamalı, aktif olan o2 görünmeli
+        assertEquals(o2.number(), orders.trackedOrder(null).orElseThrow().number());
+
+        // o1 ilerletildiğinde (PREPARING) son güncellenen aktif sipariş o1 üstte görünmeli
+        orders.advance(o1);
+        assertEquals(o1.number(), orders.trackedOrder(null).orElseThrow().number());
+
+        // Barista (BSR-1001) giriş yaptığında eski #1046 seed siparişinde takılı kalmayıp aktif kuyruk siparişini görmeli
+        auth.login("barista@coffeejava.app", "123456", false);
+        Order baristaTracked = orders.trackedOrder(null).orElseThrow();
+        assertFalse(baristaTracked.status().isFinal());
+        assertEquals(o1.number(), baristaTracked.number());
+
+        // İkinci bir pencere/örnek üzerinden sipariş durumu değiştirildiğinde syncFromDisk ile anlık güncellenmeli
+        AuthService customerWindowAuth = new AuthService(new UserRepository(usersJson));
+        customerWindowAuth.login("sabri@coffeejava.app", "123456", false);
+        OrderService customerWindowOrders = new OrderService(new OrderRepository(ordersJson), customerWindowAuth::currentUser);
+
+        Thread.sleep(20); // dosya mtime farkı için
+        orders.advance(o1); // Barista penceresinde PREPARING -> READY yapıldı ve diske yazıldı
+        Files.setLastModifiedTime(ordersJson, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 2000));
+
+        assertTrue(customerWindowOrders.syncFromDisk());
+        Order synced = customerWindowOrders.trackedOrder(o1.number()).orElseThrow();
+        assertEquals(OrderStatus.READY, synced.status());
     }
 }

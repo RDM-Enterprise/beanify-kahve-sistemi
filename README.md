@@ -25,10 +25,10 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 3. **Sepetim & Ödeme Sayfası**
    - Sepetteki özelleştirilmiş kahveleri görüntüleme, adet değiştirme, **Düzenle** ile tekrar atölyede açma veya silme
    - İndirim kodu desteği (`COFFEEJAVA10`, `OGRENCI15`, `HOSGELDIN25`)
-   - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı), **Nakit (Kasada)**, **Coffee Java Pay / QR** (2x sadakat puanı)
+   - Ödeme yöntemleri: **Kredi / Banka Kartı** (Luhn doğrulamalı) ve **Nakit (Kasada)** + **1000 ★ Sadakat Puanı ile Ücretsiz Kahve** kullanımı
 4. **Sipariş Takip & Barista Paneli**
    - 4 adımlı canlı durum göstergesi (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve sipariş numarası rozeti
-   - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
+   - Sipariş Takip ekranında yalnızca salt okunur durum takibi; Barista Panelinde aktif kuyruk ve durum ilerletme yönetimi
 5. **Profilim & Ayarlar**
    - Sadakat puanı ilerleme çubuğu, `data/users.json` üzerine anlık kaydedilen **Bilgilerimi Düzenle** penceresi ve `data/orders.json` dosyasında kullanıcı koduna göre kalıcı tutulan **Kişisel Sipariş Geçmişi** tablosu
    - Şube, bildirim ve barista simülasyon hızı ayarları
@@ -40,7 +40,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
 | **Decorator** | `Beverage`, `BaseBeverage`, `BeverageDecorator`, `SizeDecorator`, `MilkDecorator`, `ShotDecorator`, `SyrupDecorator`, `SweetnessDecorator`, `ExtraDecorator` | Kahve üzerine eklenen her özelleştirmenin fiyat, kalori ve etiket bilgisini dinamik olarak sarmalaması |
 | **Builder** | `CoffeeConfig`, `CoffeeConfig.Builder` | Çok parametreli kahve konfigürasyonunun adım adım ve *immutable* (değiştirilemez) olarak üretilmesi; `toBuilder()` ile sepetteki ürünün düzenlenmesi |
 | **Factory** | `BeverageFactory` | `CoffeeConfig` nesnesini uygun `BeverageDecorator` zincirine dönüştürme |
-| **Strategy** | `PaymentMethod` (`CardPayment`, `CashPayment`, `CoffeeJavaPayPayment`), `Discount` | Ödeme ve indirim hesaplama algoritmalarının çalışma zamanında seçilmesi |
+| **Strategy** | `PaymentMethod` (`CardPayment`, `CashPayment`), `Discount` | Ödeme ve indirim hesaplama algoritmalarının çalışma zamanında seçilmesi |
 | **Observer** | `Cart`, `OrderService`, `AppSettings` | Sepet, sipariş durumu veya ayarlar değiştiğinde tüm ekranların otomatik güncellenmesi |
 | **Singleton** | `Cart`, `OrderService`, `AppSettings` | Uygulama genelinde tekil sepet, sipariş kuyruğu ve ayar yönetimi |
 | **State** | `OrderStatus` | Sipariş yaşam döngüsü geçişlerinin ve barista aksiyon etiketlerinin durum bazlı yönetimi |

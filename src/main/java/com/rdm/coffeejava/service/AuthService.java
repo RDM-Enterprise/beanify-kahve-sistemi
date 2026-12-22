@@ -96,6 +96,25 @@ public final class AuthService {
         fire();
     }
 
+    public boolean spendPointsFromCurrentUser(int points) {
+        if (currentUser == null || !currentUser.spendPoints(points)) return false;
+        repository.save();
+        fire();
+        return true;
+    }
+
+    public AuthResult deleteCurrentAccount() {
+        if (currentUser == null) return AuthResult.fail("Aktif oturum yok.");
+        User deleted = currentUser;
+        if (!repository.deleteById(deleted.id())) {
+            return AuthResult.fail("Silinecek kullanıcı kaydı bulunamadı.");
+        }
+        this.currentUser = null;
+        Cart.get().clear();
+        fire();
+        return AuthResult.ok("Hesabınız kalıcı olarak silindi.", deleted);
+    }
+
     public AuthResult updateProfile(String name, String phone, String favoriteBranch, String newPassword) {
         if (currentUser == null) return AuthResult.fail("Aktif oturum yok.");
         if (name == null || name.trim().length() < 2) {

@@ -85,6 +85,26 @@ public final class UserRepository {
         return user;
     }
 
+    public synchronized boolean deleteById(String userId) {
+        if (userId == null || userId.isBlank()) return false;
+        String target = userId.trim();
+        User found = null;
+        for (User u : store.users) {
+            if (u.id() != null && u.id().trim().equalsIgnoreCase(target)) {
+                found = u;
+                break;
+            }
+        }
+        if (found == null) return false;
+        store.users.remove(found);
+        if (store.lastRememberedEmail != null
+                && normalizeEmail(store.lastRememberedEmail).equals(normalizeEmail(found.email()))) {
+            store.lastRememberedEmail = "";
+        }
+        save();
+        return true;
+    }
+
     private String nextId(String prefix) {
         String head = prefix + "-";
         int max = 1000;
@@ -138,7 +158,7 @@ public final class UserRepository {
             try {
                 String json = Files.readString(file, StandardCharsets.UTF_8);
                 Store loaded = GSON.fromJson(json, Store.class);
-                if (loaded != null && loaded.users != null && !loaded.users.isEmpty()) {
+                if (loaded != null && loaded.users != null) {
                     this.store = loaded;
                     return;
                 }

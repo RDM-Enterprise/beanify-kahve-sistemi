@@ -12,8 +12,6 @@ public final class AppSettings {
 
     private final List<Runnable> listeners = new ArrayList<>();
     private String branch = BRANCHES.get(0);
-    private boolean autoBarista = true;
-    private int baristaSeconds = 12;
     private boolean notifications = true;
 
     private AppSettings() {}
@@ -24,13 +22,7 @@ public final class AppSettings {
     private void fire() { new ArrayList<>(listeners).forEach(Runnable::run); }
 
     public String branch() { return branch; }
-    public void setBranch(String b) { if (!b.equals(branch)) { branch = b; fire(); } }
-
-    public boolean autoBarista() { return autoBarista; }
-    public void setAutoBarista(boolean v) { autoBarista = v; fire(); }
-
-    public int baristaSeconds() { return baristaSeconds; }
-    public void setBaristaSeconds(int s) { baristaSeconds = s; fire(); }
+    public void setBranch(String b) { if (b != null && !b.equals(branch)) { branch = b; fire(); } }
 
     public boolean notifications() { return notifications; }
     public void setNotifications(boolean v) { notifications = v; fire(); }

@@ -56,6 +56,20 @@ public final class User {
     public void setAvatar(String avatar) { this.avatar = avatar; }
     public void addPoints(int p) { this.points += Math.max(0, p); }
 
+    public boolean canRedeemFreeCoffee() {
+        return points >= REWARD_THRESHOLD;
+    }
+
+    public int availableFreeCoffees() {
+        return Math.max(0, points / REWARD_THRESHOLD);
+    }
+
+    public boolean spendPoints(int p) {
+        if (p <= 0 || points < p) return false;
+        this.points -= p;
+        return true;
+    }
+
     /** Kullanıcı kodu BSR ile başlıyorsa Barista Paneline erişebilir (USR kodlular erişemez). */
     public boolean canAccessBaristaPanel() {
         return id != null && id.trim().toUpperCase(Locale.ROOT).startsWith(BARISTA_ID_PREFIX);

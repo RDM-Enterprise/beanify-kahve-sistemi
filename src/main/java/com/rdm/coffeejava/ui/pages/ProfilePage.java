@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter;
 
 import static com.rdm.coffeejava.ui.Theme.*;
 
-/** Profil, JSON tabanlı hesap bilgileri düzenleme ve sipariş geçmişi. */
+/** Profil, JSON tabanlı hesap bilgileri düzenleme, hesap silme ve sipariş geçmişi. */
 public class ProfilePage extends JPanel implements MainFrame.Refreshable {
     private final MainFrame nav;
     private final Avatar avatar = new Avatar(AuthService.get().currentUser(), 72);
@@ -49,11 +49,15 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
         JButton editBtn = UI.secondary("Bilgilerimi Düzenle");
         editBtn.setIcon(Icons.of(Icons.Type.EDIT, 14, TEXT));
         editBtn.addActionListener(e -> openEditDialog());
-        JButton logoutBtn = UI.danger("Oturumu Kapat");
-        logoutBtn.setIcon(Icons.of(Icons.Type.LOGOUT, 14, DANGER));
+        JButton logoutBtn = UI.secondary("Oturumu Kapat");
+        logoutBtn.setIcon(Icons.of(Icons.Type.LOGOUT, 14, TEXT));
         logoutBtn.addActionListener(e -> nav.logout());
+        JButton deleteBtn = UI.danger("Hesabı Sil");
+        deleteBtn.setIcon(Icons.of(Icons.Type.TRASH, 14, DANGER));
+        deleteBtn.addActionListener(e -> nav.deleteAccount());
         actions.add(editBtn);
         actions.add(logoutBtn);
+        actions.add(deleteBtn);
         head.add(actions, BorderLayout.EAST);
         add(head, BorderLayout.NORTH);
 
@@ -74,7 +78,7 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
         card.add(info, BorderLayout.CENTER);
 
         JPanel pts = UI.vbox();
-        pts.setPreferredSize(new Dimension(300, 96));
+        pts.setPreferredSize(new Dimension(320, 96));
         pts.add(UI.muted("Sadakat Puanı"));
         pts.add(points);
         progress.setAlignmentX(LEFT_ALIGNMENT);
@@ -176,9 +180,16 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
         metaLabel.setText("Favori Şube: " + (u.favoriteBranch() != null ? u.favoriteBranch() : "-"));
 
         points.setText(u.points() + " ★");
-        int toNext = User.REWARD_THRESHOLD - (u.points() % User.REWARD_THRESHOLD);
-        progress.setValue(u.points() % User.REWARD_THRESHOLD);
-        reward.setText("Ücretsiz kahveye " + toNext + " puan kaldı");
+        if (u.canRedeemFreeCoffee()) {
+            progress.setValue(User.REWARD_THRESHOLD);
+            reward.setForeground(SUCCESS);
+            reward.setText(u.availableFreeCoffees() + " adet ücretsiz kahve hakkınız hazır! (Sepette kullanın)");
+        } else {
+            int toNext = User.REWARD_THRESHOLD - u.points();
+            progress.setValue(u.points());
+            reward.setForeground(MUTED);
+            reward.setText("Ücretsiz kahveye " + toNext + " puan kaldı");
+        }
 
         model.setRowCount(0);
         var myOrders = OrderService.get().customerOrders();

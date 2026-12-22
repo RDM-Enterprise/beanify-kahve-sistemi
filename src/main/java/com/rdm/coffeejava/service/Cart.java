@@ -17,6 +17,7 @@ public final class Cart {
     private final List<CartItem> items = new ArrayList<>();
     private final List<Runnable> listeners = new ArrayList<>();
     private Discount discount = Discount.NONE;
+    private boolean useFreeCoffeeReward = false;
 
     private Cart() {}
 
@@ -45,17 +46,20 @@ public final class Cart {
 
     public void setQuantity(CartItem item, int qty) {
         if (qty <= 0) items.remove(item); else item.setQuantity(qty);
+        if (items.isEmpty()) useFreeCoffeeReward = false;
         fire();
     }
 
     public void remove(CartItem item) {
         items.remove(item);
+        if (items.isEmpty()) useFreeCoffeeReward = false;
         fire();
     }
 
     public void clear() {
         items.clear();
         discount = Discount.NONE;
+        useFreeCoffeeReward = false;
         fire();
     }
 
@@ -64,6 +68,15 @@ public final class Cart {
         fire();
     }
 
+    public void setUseFreeCoffeeReward(boolean use) {
+        boolean next = use && !items.isEmpty();
+        if (this.useFreeCoffeeReward != next) {
+            this.useFreeCoffeeReward = next;
+            fire();
+        }
+    }
+
+    public boolean useFreeCoffeeReward() { return useFreeCoffeeReward && !items.isEmpty(); }
     public Discount discount() { return discount; }
     public List<CartItem> items() { return Collections.unmodifiableList(items); }
     public boolean isEmpty() { return items.isEmpty(); }
@@ -74,6 +87,19 @@ public final class Cart {
     /** Özelleştirmelerden gelen ek ücretler. */
     public double extrasTotal() { return subtotal() - baseTotal(); }
     public double subtotal() { return items.stream().mapToDouble(CartItem::lineTotal).sum(); }
-    public double discountAmount() { return discount.amountFor(subtotal()); }
-    public double total() { return Math.max(0, subtotal() - discountAmount()); }
+
+    /** 1000 puanlık ücretsiz kahve ödülü aktifse sepetteki 1 kahvenin bedelini düşer. */
+    public double freeCoffeeDiscountAmount() {
+        if (!useFreeCoffeeReward()) return 0;
+        return items.stream().mapToDouble(CartItem::unitPrice).max().orElse(0);
+    }
+
+    public double discountAmount() {
+        double afterReward = Math.max(0, subtotal() - freeCoffeeDiscountAmount());
+        return discount.amountFor(afterReward);
+    }
+
+    public double total() {
+        return Math.max(0, subtotal() - freeCoffeeDiscountAmount() - discountAmount());
+    }
 }

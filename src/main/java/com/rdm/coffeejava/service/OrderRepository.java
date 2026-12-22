@@ -54,6 +54,7 @@ public final class OrderRepository {
 
     private final Path file;
     private Store store;
+    private long lastKnownMtime = -1L;
 
     public OrderRepository() {
         this(DEFAULT_FILE);
@@ -98,6 +99,15 @@ public final class OrderRepository {
         }
     }
 
+    /** Hesabı silinen kullanıcının sipariş geçmişini JSON dosyasından kaldırır. */
+    public synchronized void deleteUserOrders(String userId) {
+        String key = normalizeUserId(userId);
+        if (key.isEmpty()) return;
+        if (store.ordersByUser.remove(key) != null) {
+            save();
+        }
+    }
+
     /** Siparişi ilgili kullanıcının geçmişine ekler veya mevcut siparişin durumunu günceller. */
     public synchronized void saveOrder(Order order) {
         if (order == null || !order.isCustomerOrder()) return;
@@ -132,8 +142,35 @@ public final class OrderRepository {
             if (parent != null) Files.createDirectories(parent);
             String json = GSON.toJson(store);
             Files.writeString(file, json + System.lineSeparator(), StandardCharsets.UTF_8);
+            lastKnownMtime = readMtime();
         } catch (IOException e) {
             throw new IllegalStateException("Sipariş geçmişi kaydedilemedi: " + file, e);
+        }
+    }
+
+    /** Disk üzerindeki {@code orders.json} başka bir süreç/pencere tarafından güncellendiyse yeniden okur. */
+    public synchronized boolean reloadIfModifiedOnDisk() {
+        if (!Files.isRegularFile(file)) return false;
+        long mtime = readMtime();
+        if (mtime <= 0 || mtime == lastKnownMtime) return false;
+        try {
+            String json = Files.readString(file, StandardCharsets.UTF_8);
+            Store loaded = GSON.fromJson(json, Store.class);
+            if (loaded != null && loaded.ordersByUser != null) {
+                this.store = loaded;
+                syncNextOrderNumber();
+                this.lastKnownMtime = mtime;
+                return true;
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private long readMtime() {
+        try {
+            return Files.isRegularFile(file) ? Files.getLastModifiedTime(file).toMillis() : -1L;
+        } catch (IOException e) {
+            return -1L;
         }
     }
 
@@ -145,6 +182,7 @@ public final class OrderRepository {
                 if (loaded != null && loaded.ordersByUser != null) {
                     this.store = loaded;
                     syncNextOrderNumber();
+                    this.lastKnownMtime = readMtime();
                     return;
                 }
             } catch (Exception ignored) {}
@@ -162,7 +200,7 @@ public final class OrderRepository {
                 store.nextOrderNumber++,
                 List.of(new CartItem(sabriLatte, 1)),
                 153.0,
-                "Coffee Java Pay / QR",
+                "Kredi / Banka Kartı",
                 true,
                 "USR-1001",
                 "sabri@coffeejava.app",

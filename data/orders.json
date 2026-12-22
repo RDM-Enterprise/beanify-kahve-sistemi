@@ -1,5 +1,5 @@
 {
-  "nextOrderNumber": 1047,
+  "nextOrderNumber": 1051,
   "ordersByUser": {
     "USR-1001": [
       {
@@ -8,7 +8,7 @@
         "customerName": "Sabri Yılmaz",
         "customerEmail": "sabri@coffeejava.app",
         "branch": "Marmara Üniversitesi Şubesi",
-        "paymentName": "Coffee Java Pay / QR",
+        "paymentName": "Kredi / Banka Kartı",
         "total": 153.0,
         "status": "DELIVERED",
         "createdAt": "2026-12-22 16:45",
@@ -23,6 +23,102 @@
             "syrups": {
               "VANILLA": 1
             },
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1047,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Kredi / Banka Kartı",
+        "total": 1800.0,
+        "status": "PREPARING",
+        "createdAt": "2026-12-22 19:56",
+        "items": [
+          {
+            "itemId": "coffee_java_special",
+            "itemName": "Coffee Java Special",
+            "quantity": 10,
+            "size": "MEDIUM",
+            "milk": "OAT",
+            "shots": 2,
+            "syrups": {},
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1048,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Nakit (Kasada)",
+        "total": 540.0,
+        "status": "DELIVERED",
+        "createdAt": "2026-12-22 19:57",
+        "items": [
+          {
+            "itemId": "coffee_java_special",
+            "itemName": "Coffee Java Special",
+            "quantity": 3,
+            "size": "MEDIUM",
+            "milk": "OAT",
+            "shots": 2,
+            "syrups": {},
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1049,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Nakit (Kasada)",
+        "total": 250.0,
+        "status": "DELIVERED",
+        "createdAt": "2026-12-22 19:57",
+        "items": [
+          {
+            "itemId": "iced_americano",
+            "itemName": "Iced Americano",
+            "quantity": 2,
+            "size": "MEDIUM",
+            "milk": "NONE",
+            "shots": 2,
+            "syrups": {},
+            "sweetness": "MEDIUM",
+            "extras": []
+          }
+        ]
+      },
+      {
+        "number": 1050,
+        "userId": "USR-1001",
+        "customerName": "Sabri Yılmaz",
+        "customerEmail": "sabri@coffeejava.app",
+        "branch": "Marmara Üniversitesi Şubesi",
+        "paymentName": "Ücretsiz Kahve (1000 ★)",
+        "total": 0.0,
+        "status": "DELIVERED",
+        "createdAt": "2026-12-22 19:57",
+        "items": [
+          {
+            "itemId": "iced_latte",
+            "itemName": "Iced Latte",
+            "quantity": 1,
+            "size": "MEDIUM",
+            "milk": "WHOLE",
+            "shots": 1,
+            "syrups": {},
             "sweetness": "MEDIUM",
             "extras": []
           }

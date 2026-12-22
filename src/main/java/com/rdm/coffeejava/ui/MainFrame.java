@@ -6,6 +6,7 @@ import com.rdm.coffeejava.model.MenuItem;
 import com.rdm.coffeejava.model.Order;
 import com.rdm.coffeejava.model.User;
 import com.rdm.coffeejava.service.AppSettings;
+import com.rdm.coffeejava.service.AuthResult;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
 import com.rdm.coffeejava.ui.UI.Avatar;
@@ -51,7 +52,6 @@ public class MainFrame extends JFrame {
     private final Avatar sidebarAvatar = new Avatar(AuthService.get().currentUser(), 36);
     private final JLabel sidebarName = UI.label("", 13, Font.BOLD, TEXT);
     private final JLabel sidebarPoints = UI.label("", 11.5f, Font.PLAIN, MUTED);
-    private int baristaTick = 0;
 
     public MainFrame() {
         super("Coffee Java - Kahve Sipariş Sistemi");
@@ -94,22 +94,19 @@ public class MainFrame extends JFrame {
             rootCards.show(root, VIEW_AUTH);
         }
 
-        new Timer(1000, e -> {
-            if (!AuthService.get().isLoggedIn()) return;
-            AppSettings s = AppSettings.get();
-            if (!s.autoBarista()) { baristaTick = 0; return; }
-            if (++baristaTick >= s.baristaSeconds()) {
-                baristaTick = 0;
-                OrderService.get().advanceOldest();
-            }
-        }).start();
-
         refreshSidebarUser();
         AuthService.get().addListener(this::refreshSidebarUser);
         OrderService.get().addListener(o -> {
             refreshSidebarUser();
             notifyCustomer(o);
         });
+
+        // Başka bir pencereden data/orders.json güncellenirse canlı olarak senkronize et
+        new Timer(1500, e -> {
+            if (AuthService.get().isLoggedIn()) {
+                OrderService.get().syncFromDisk();
+            }
+        }).start();
     }
 
     private JPanel buildSidebar() {
@@ -254,6 +251,7 @@ public class MainFrame extends JFrame {
             page = Page.MENU;
         }
         rootCards.show(root, VIEW_APP);
+        OrderService.get().syncFromDisk();
         JComponent c = pages.get(page);
         if (c instanceof Refreshable r) r.onShow();
         cards.show(content, page.name());
@@ -281,5 +279,32 @@ public class MainFrame extends JFrame {
         AuthService.get().logout();
         authPage.prepareForShow();
         rootCards.show(root, VIEW_AUTH);
+    }
+
+    /** Aktif kullanıcı hesabını onay alarak kalıcı olarak siler ve giriş ekranına döner. */
+    public void deleteAccount() {
+        User u = AuthService.get().currentUser();
+        if (u == null) return;
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "<html><b>" + u.name() + " (" + u.email() + ")</b> hesabınızı kalıcı olarak silmek istediğinize emin misiniz?<br><br>"
+                        + "Bu işlem geri alınamaz; hesap bilgileriniz ve tüm sipariş geçmişiniz silinecektir.</html>",
+                "Hesabı Sil",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        OrderService.get().removeOrdersForUser(u);
+        AuthResult res = AuthService.get().deleteCurrentAccount();
+        if (!res.success()) {
+            JOptionPane.showMessageDialog(this, res.message(), "Silme Hatası", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        authPage.prepareForShow();
+        rootCards.show(root, VIEW_AUTH);
+        JOptionPane.showMessageDialog(this,
+                "Hesabınız ve sipariş geçmişiniz kalıcı olarak silindi.",
+                "Hesap Silindi",
+                JOptionPane.INFORMATION_MESSAGE);
     }
 }

@@ -3,7 +3,6 @@ package com.rdm.coffeejava.ui.pages;
 import com.rdm.coffeejava.model.Order;
 import com.rdm.coffeejava.model.OrderStatus;
 import com.rdm.coffeejava.model.User;
-import com.rdm.coffeejava.service.AppSettings;
 import com.rdm.coffeejava.service.AuthService;
 import com.rdm.coffeejava.service.OrderService;
 import com.rdm.coffeejava.ui.Icons;
@@ -13,14 +12,17 @@ import com.rdm.coffeejava.ui.UI.RoundedPanel;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 import static com.rdm.coffeejava.ui.Theme.*;
 
-/** Barista Paneli: istatistikler ve ortak aktif sipariş kuyruğu. */
+/** Barista Paneli: istatistikler ve aktif sipariş kuyruğu yönetimi. */
 public class BaristaPage extends JPanel implements MainFrame.Refreshable {
     private final JLabel[] stats = new JLabel[4];
-    private final JCheckBox auto = new JCheckBox("Otomatik barista simülasyonu");
 
     public BaristaPage() {
         super(new BorderLayout(0, 16));
@@ -29,9 +31,6 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
 
         JPanel head = UI.transparent(new BorderLayout());
         head.add(UI.title("Barista Paneli"), BorderLayout.WEST);
-        auto.setOpaque(false);
-        auto.addActionListener(e -> AppSettings.get().setAutoBarista(auto.isSelected()));
-        head.add(auto, BorderLayout.EAST);
 
         JPanel statRow = UI.transparent(new GridLayout(1, 4, 14, 0));
         String[] names = {"Bekleyen", "Hazırlanıyor", "Hazır Bekliyor", "Teslim Edildi"};
@@ -50,10 +49,9 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
         north.add(statRow, BorderLayout.CENTER);
         add(north, BorderLayout.NORTH);
 
-        add(new QueuePanel("Aktif Sipariş Kuyruğu"), BorderLayout.CENTER);
+        add(new QueuePanel("Aktif Sipariş Kuyruğu", true, null), BorderLayout.CENTER);
 
         OrderService.get().addListener(o -> onShow());
-        AppSettings.get().addListener(() -> auto.setSelected(AppSettings.get().autoBarista()));
         onShow();
     }
 
@@ -62,15 +60,27 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
         OrderService s = OrderService.get();
         OrderStatus[] st = OrderStatus.values();
         for (int i = 0; i < 4; i++) stats[i].setText(String.valueOf(s.countBy(st[i])));
-        auto.setSelected(AppSettings.get().autoBarista());
     }
 
-    /** Aktif barista kuyruğu (takip ekranı ve barista panelinde ortak). */
+    /**
+     * Aktif sipariş kuyruğu listesi.
+     * {@code allowActions} yalnızca Barista Panelinde {@code true} olur; Sipariş Takip ekranında
+     * {@code false} verilerek durum değiştirilmesi engellenir, satıra tıklandığında üst kartta o sipariş izlenir.
+     */
     public static final class QueuePanel extends RoundedPanel {
         private final JPanel list = UI.vbox();
+        private final boolean allowActions;
+        private final Consumer<Order> onSelect;
+        private Integer selectedOrderNumber;
 
-        public QueuePanel(String titleText) {
+        public QueuePanel(String titleText, boolean allowActions) {
+            this(titleText, allowActions, null);
+        }
+
+        public QueuePanel(String titleText, boolean allowActions, Consumer<Order> onSelect) {
             super(new BorderLayout(0, 12), SURFACE, 18);
+            this.allowActions = allowActions;
+            this.onSelect = onSelect;
             setBorderColor(BORDER);
             setBorder(UI.pad(16, 18, 16, 18));
             add(UI.label(titleText, 15, Font.BOLD, TEXT), BorderLayout.NORTH);
@@ -82,14 +92,25 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
             refresh();
         }
 
+        public void setSelectedOrderNumber(Integer orderNumber) {
+            if (!Objects.equals(this.selectedOrderNumber, orderNumber)) {
+                this.selectedOrderNumber = orderNumber;
+                refresh();
+            }
+        }
+
         public void refresh() {
             list.removeAll();
             List<Order> queue = OrderService.get().activeQueue();
-            Integer mine = OrderService.get().latestCustomerOrder().map(Order::number).orElse(null);
+            Integer highlightNum = selectedOrderNumber != null
+                    ? selectedOrderNumber
+                    : OrderService.get().trackedOrder(null).map(Order::number).orElse(null);
             if (queue.isEmpty()) {
-                UI.addRow(list, UI.muted("Kuyrukta bekleyen sipariş yok."), 0);
+                UI.addRow(list, UI.muted("Kuyrukta bekleyen aktif sipariş yok."), 0);
             }
-            for (Order o : queue) UI.addRow(list, row(o, mine != null && mine == o.number()), 8);
+            for (Order o : queue) {
+                UI.addRow(list, row(o, highlightNum != null && highlightNum == o.number()), 8);
+            }
             list.revalidate();
             list.repaint();
         }
@@ -107,8 +128,9 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
             JLabel time = UI.label(o.estimatedMinutes() > 0 ? o.estimatedMinutes() + " dk" : "Hazır", 12.5f, Font.PLAIN, ACCENT);
             time.setIcon(Icons.of(Icons.Type.CLOCK, 13, ACCENT));
             right.add(time);
+
             User current = AuthService.get().currentUser();
-            if (current != null && current.canAccessBaristaPanel()) {
+            if (allowActions && current != null && current.canAccessBaristaPanel()) {
                 JButton action = highlight || o.status().ordinal() > 0
                         ? UI.primary(o.status().actionLabel())
                         : UI.secondary(o.status().actionLabel());
@@ -117,6 +139,16 @@ public class BaristaPage extends JPanel implements MainFrame.Refreshable {
                 right.add(action);
             }
             p.add(right, BorderLayout.EAST);
+
+            if (onSelect != null) {
+                p.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                p.setToolTipText("Üstteki takip panelinde görüntülemek için tıklayın");
+                MouseAdapter click = new MouseAdapter() {
+                    @Override public void mouseClicked(MouseEvent e) { onSelect.accept(o); }
+                };
+                p.addMouseListener(click);
+                text.addMouseListener(click);
+            }
             return p;
         }
 
