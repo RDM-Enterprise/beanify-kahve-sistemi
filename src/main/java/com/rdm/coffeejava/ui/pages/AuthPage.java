@@ -116,7 +116,7 @@ public class AuthPage extends JPanel {
         JPanel features = UI.vbox();
         UI.addRow(features, featureRow(Icons.Type.CUP, "Kahveni damak tadına göre katman katman tasarla"), 10);
         UI.addRow(features, featureRow(Icons.Type.STAR, "Her siparişte Coffee Java Yıldız Puan kazan"), 10);
-        UI.addRow(features, featureRow(Icons.Type.USER, "Hesap ve puanların data/users.json içinde saklanır"), 0);
+        UI.addRow(features, featureRow(Icons.Type.USER, "Hesap puanlarını biriktir, bedava kahveyi kap."), 0);
         p.add(features, BorderLayout.SOUTH);
         return p;
     }
@@ -174,22 +174,6 @@ public class AuthPage extends JPanel {
         loginBtn.setHorizontalTextPosition(SwingConstants.LEFT);
         loginBtn.addActionListener(e -> doLogin());
         UI.addRow(box, loginBtn, 18);
-
-        UI.addRow(box, UI.separator(), 12);
-        UI.addRow(box, UI.muted("Hızlı Demo Girişi (Şifre: 123456)"), 8);
-
-        JPanel demos = UI.transparent(new GridLayout(1, 2, 10, 0));
-        JButton demoCustomer = UI.secondary("Sabri Yılmaz (Müşteri)");
-        demoCustomer.setIcon(Icons.of(Icons.Type.USER, 14, ACCENT));
-        demoCustomer.addActionListener(e -> quickDemo("sabri@coffeejava.app", "123456"));
-
-        JButton demoBarista = UI.secondary("Basri Arın (Barista)");
-        demoBarista.setIcon(Icons.of(Icons.Type.BARISTA, 14, ACCENT));
-        demoBarista.addActionListener(e -> quickDemo("barista@coffeejava.app", "123456"));
-
-        demos.add(demoCustomer);
-        demos.add(demoBarista);
-        UI.addRow(box, demos, 14);
 
         JButton goReg = UI.link("Hesabınız yok mu? Yeni Kullanıcı Kaydı Oluşturun →", ACCENT);
         goReg.addActionListener(e -> showTab(CARD_REGISTER));

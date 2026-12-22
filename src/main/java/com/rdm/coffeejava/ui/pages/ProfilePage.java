@@ -163,8 +163,7 @@ public class ProfilePage extends JPanel implements Refreshable {
         String phonePart = u.phone().isBlank() ? "" : "  •  " + u.phone();
         contactLabel.setText(u.email() + phonePart);
         tierLabel.setText(u.membershipTier());
-        metaLabel.setText("Favori Şube: " + (u.favoriteBranch() != null ? u.favoriteBranch() : "-")
-                + "  •  JSON Kaynağı: data/users.json");
+        metaLabel.setText("Favori Şube: " + (u.favoriteBranch() != null ? u.favoriteBranch() : "-"));
 
         points.setText(u.points() + " ★");
         int toNext = User.REWARD_THRESHOLD - (u.points() % User.REWARD_THRESHOLD);
