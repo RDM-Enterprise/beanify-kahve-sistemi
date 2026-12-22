@@ -1,6 +1,13 @@
 # Coffee Java — Özelleştirilebilir Kahve Sipariş ve Yönetim Sistemi
 
-Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu temalı, özelleştirilebilir kahve sipariş ve barista yönetim uygulaması.
+Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu temalı, özelleştirilebilir kahve sipariş ve barista yönetim uygulaması (ayrıca `web/` klasöründe **GitHub Pages / `github.io`** üzerinde birebir çalışan web sürümü ve otomatik `.jar` indirme desteğiyle birlikte).
+
+## Canlı Web Sürümü (GitHub Pages)
+
+- **Web Adresi:** https://rdm-enterprise.github.io/beanify-kahve-sistemi/
+- Her `main` push işleminde `.github/workflows/pages.yml` otomatik olarak:
+  1. Web arayüzünü (`web/`), gerçek kahve görsellerini (`src/main/resources/images/`) ve başlangıç JSON verilerini (`data/`) birleştirir.
+  2. Java 21 + Maven ile güncel `coffee-java.jar` masaüstü paketini derleyip sitedeki **Masaüstü (.jar) İndir** butonuna bağlar.
 
 ## Özellikler
 

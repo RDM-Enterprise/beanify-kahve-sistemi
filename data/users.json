@@ -1,5 +1,5 @@
 {
-  "lastRememberedEmail": "",
+  "lastRememberedEmail": "sabri@coffeejava.app",
   "users": [
     {
       "id": "USR-1001",
@@ -8,7 +8,7 @@
       "phone": "0555 123 45 67",
       "passwordHash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
       "role": "CUSTOMER",
-      "points": 20,
+      "points": 45,
       "favoriteBranch": "Marmara Üniversitesi Şubesi",
       "avatar": "brand/avatar.png",
       "createdAt": "2026-12-16 16:36"
