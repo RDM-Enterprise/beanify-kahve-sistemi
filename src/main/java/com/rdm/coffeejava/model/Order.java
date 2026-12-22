@@ -2,6 +2,7 @@ package com.rdm.coffeejava.model;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public final class Order {
@@ -10,20 +11,33 @@ public final class Order {
     private final double total;
     private final String paymentName;
     private final boolean customerOrder;
+    private final String userId;
     private final String customerEmail;
     private final String customerName;
-    private final LocalDateTime createdAt = LocalDateTime.now();
-    private OrderStatus status = OrderStatus.RECEIVED;
+    private final String branch;
+    private final LocalDateTime createdAt;
+    private OrderStatus status;
 
     public Order(int number, List<CartItem> items, double total, String paymentName,
                  boolean customerOrder, String customerEmail, String customerName) {
+        this(number, items, total, paymentName, customerOrder, "", customerEmail, customerName,
+                "", LocalDateTime.now(), OrderStatus.RECEIVED);
+    }
+
+    public Order(int number, List<CartItem> items, double total, String paymentName,
+                 boolean customerOrder, String userId, String customerEmail, String customerName,
+                 String branch, LocalDateTime createdAt, OrderStatus status) {
         this.number = number;
         this.items = items.stream().map(CartItem::copy).toList();
         this.total = total;
-        this.paymentName = paymentName;
+        this.paymentName = paymentName == null ? "" : paymentName;
         this.customerOrder = customerOrder;
-        this.customerEmail = customerEmail == null ? "" : customerEmail;
-        this.customerName = customerName == null ? "" : customerName;
+        this.userId = userId == null ? "" : userId.trim();
+        this.customerEmail = customerEmail == null ? "" : customerEmail.trim();
+        this.customerName = customerName == null ? "" : customerName.trim();
+        this.branch = branch == null ? "" : branch.trim();
+        this.createdAt = createdAt == null ? LocalDateTime.now() : createdAt;
+        this.status = Objects.requireNonNullElse(status, OrderStatus.RECEIVED);
     }
 
     public int number() { return number; }
@@ -31,18 +45,25 @@ public final class Order {
     public double total() { return total; }
     public String paymentName() { return paymentName; }
     public boolean isCustomerOrder() { return customerOrder; }
+    public String userId() { return userId; }
     public String customerEmail() { return customerEmail; }
     public String customerName() { return customerName; }
+    public String branch() { return branch; }
     public LocalDateTime createdAt() { return createdAt; }
     public OrderStatus status() { return status; }
 
+    /** Siparişin yalnızca ilgili kullanıcıya ait olup olmadığını kontrol eder. */
     public boolean belongsTo(User user) {
-        if (!customerOrder) return false;
-        if (user == null || customerEmail.isBlank()) return true;
-        return customerEmail.equalsIgnoreCase(user.email());
+        if (!customerOrder || user == null) return false;
+        if (!userId.isBlank() && user.id() != null && !user.id().isBlank()) {
+            return userId.equalsIgnoreCase(user.id().trim());
+        }
+        return !customerEmail.isBlank() && customerEmail.equalsIgnoreCase(user.email());
     }
 
-    public void setStatus(OrderStatus status) { this.status = status; }
+    public void setStatus(OrderStatus status) {
+        this.status = Objects.requireNonNullElse(status, OrderStatus.RECEIVED);
+    }
 
     public void advance() { status = status.next(); }
 
@@ -71,5 +92,15 @@ public final class Order {
     public String productNames() {
         return items.stream().map(i -> i.quantity() + "x " + i.config().item().name())
                 .collect(Collectors.joining(", "));
+    }
+
+    /** Sipariş geçmişi tablosu için tüm ürünleri ve özelleştirmelerini listeler. */
+    public String detailedItems() {
+        if (items.isEmpty()) return "-";
+        return items.stream().map(i -> {
+            List<String> tags = i.beverage().tags();
+            return i.quantity() + "x " + i.config().item().name()
+                    + (tags.isEmpty() ? "" : " [" + String.join(", ", tags) + "]");
+        }).collect(Collectors.joining(", "));
     }
 }

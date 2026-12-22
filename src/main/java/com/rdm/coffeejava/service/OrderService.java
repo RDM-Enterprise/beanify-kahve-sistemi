@@ -2,53 +2,107 @@ package com.rdm.coffeejava.service;
 
 import com.rdm.coffeejava.model.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * Siparişleri ve barista kuyruğunu yönetir. <b>Singleton</b> + <b>Observer</b>:
- * durum değişince takip ekranı, barista paneli ve bildirimler haberdar edilir.
+ * Siparişleri, kullanıcıya özel kalıcı sipariş geçmişini ({@code data/orders.json})
+ * ve barista kuyruğunu yönetir. <b>Singleton</b> + <b>Observer</b>:
+ * durum değişince takip ekranı, profil geçmişi, barista paneli ve bildirimler güncellenir.
  */
 public final class OrderService {
-    private static final OrderService INSTANCE = new OrderService();
+    private static final OrderService INSTANCE = createDefault();
 
+    private final OrderRepository repository;
+    private final Supplier<User> currentUserSupplier;
     private final List<Order> orders = new ArrayList<>();
     private final List<Consumer<Order>> listeners = new ArrayList<>();
-    private int nextNumber = 1045;
+    private int transientNextNumber = 9000;
 
-    private OrderService() {
-        seedDemoOrders();
+    public OrderService(OrderRepository repository) {
+        this(repository, AuthService.get()::currentUser);
+    }
+
+    public OrderService(OrderRepository repository, Supplier<User> currentUserSupplier) {
+        this.repository = Objects.requireNonNull(repository);
+        this.currentUserSupplier = Objects.requireNonNull(currentUserSupplier);
+        this.orders.addAll(repository.loadAllOrders());
+    }
+
+    private static OrderService createDefault() {
+        OrderRepository repo = new OrderRepository();
+        // data/users.json içindeki mevcut tüm kullanıcıların orders.json'da kaydı bulunsun
+        for (User u : AuthService.get().repository().all()) {
+            repo.ensureUser(u.id());
+        }
+        OrderService service = new OrderService(repo, AuthService.get()::currentUser);
+        AuthService.get().addListener(() -> {
+            User current = AuthService.get().currentUser();
+            if (current != null) repo.ensureUser(current.id());
+        });
+        return service;
     }
 
     public static OrderService get() { return INSTANCE; }
 
-    private void seedDemoOrders() {
-        CoffeeConfig icedLatte = CoffeeConfig.of(MenuRepository.byId("iced_latte")).size(Size.LARGE).build();
-        Order o1 = new Order(nextNumber++, List.of(new CartItem(icedLatte, 1)), 155, "Nakit (Kasada)", false, "", "Misafir");
-        o1.setStatus(OrderStatus.PREPARING);
-        orders.add(o1);
-
-        CoffeeConfig mocha = CoffeeConfig.of(MenuRepository.byId("mocha")).extra(Extra.CREAM, true).build();
-        orders.add(new Order(nextNumber++, List.of(new CartItem(mocha, 1)), 160, "Coffee Java Pay / QR", false, "", "Misafir"));
-    }
+    public OrderRepository repository() { return repository; }
 
     public void addListener(Consumer<Order> l) { listeners.add(l); }
 
     private void fire(Order o) { new ArrayList<>(listeners).forEach(l -> l.accept(o)); }
 
-    public Order place(List<CartItem> items, double total, String paymentName) {
-        User u = AuthService.get().currentUser();
-        String email = u != null ? u.email() : "";
-        String name = u != null ? u.name() : "";
-        Order order = new Order(nextNumber++, items, total, paymentName, true, email, name);
-        orders.add(order);
+    public synchronized Order place(List<CartItem> items, double total, String paymentName) {
+        return placeFor(currentUserSupplier.get(), items, total, paymentName, AppSettings.get().branch());
+    }
+
+    public synchronized Order placeFor(User user, List<CartItem> items, double total, String paymentName, String branch) {
+        String effectiveBranch = (branch == null || branch.isBlank()) ? AppSettings.get().branch() : branch;
+        Order order;
+        if (user != null && user.id() != null && !user.id().isBlank()) {
+            int num = repository.allocateNextOrderNumber();
+            order = new Order(
+                    num,
+                    items,
+                    total,
+                    paymentName,
+                    true,
+                    user.id(),
+                    user.email(),
+                    user.name(),
+                    effectiveBranch,
+                    LocalDateTime.now(),
+                    OrderStatus.RECEIVED
+            );
+            orders.add(order);
+            repository.saveOrder(order);
+        } else {
+            order = new Order(
+                    transientNextNumber++,
+                    items,
+                    total,
+                    paymentName,
+                    false,
+                    "",
+                    "",
+                    "Misafir",
+                    effectiveBranch,
+                    LocalDateTime.now(),
+                    OrderStatus.RECEIVED
+            );
+            orders.add(order);
+        }
         fire(order);
         return order;
     }
 
-    public void advance(Order order) {
-        if (order.status().isFinal()) return;
+    public synchronized void advance(Order order) {
+        if (order == null || order.status().isFinal()) return;
         order.advance();
+        if (order.isCustomerOrder() && !order.userId().isBlank()) {
+            repository.saveOrder(order);
+        }
         fire(order);
     }
 
@@ -57,18 +111,23 @@ public final class OrderService {
         activeQueue().stream().findFirst().ifPresent(this::advance);
     }
 
-    public List<Order> activeQueue() {
+    public synchronized List<Order> activeQueue() {
         return orders.stream().filter(o -> !o.status().isFinal())
                 .sorted(Comparator.comparingInt(Order::number)).toList();
     }
 
-    public List<Order> all() { return Collections.unmodifiableList(orders); }
+    public synchronized List<Order> all() { return List.copyOf(orders); }
 
-    /** Aktif oturumdaki kullanıcının siparişlerini yeniden eskiye sıralar. */
-    public List<Order> customerOrders() {
-        User u = AuthService.get().currentUser();
+    /** Aktif oturumdaki kullanıcının yalnızca kendisine ait sipariş geçmişini yeniden eskiye sıralar. */
+    public synchronized List<Order> customerOrders() {
+        return ordersForUser(currentUserSupplier.get());
+    }
+
+    /** Belirtilen kullanıcıya özel sipariş geçmişini yeniden eskiye sıralar. */
+    public synchronized List<Order> ordersForUser(User user) {
+        if (user == null) return List.of();
         return orders.stream()
-                .filter(o -> o.belongsTo(u))
+                .filter(o -> o.belongsTo(user))
                 .sorted(Comparator.comparingInt(Order::number).reversed())
                 .toList();
     }
@@ -77,5 +136,7 @@ public final class OrderService {
         return customerOrders().stream().findFirst();
     }
 
-    public long countBy(OrderStatus s) { return orders.stream().filter(o -> o.status() == s).count(); }
+    public synchronized long countBy(OrderStatus s) {
+        return orders.stream().filter(o -> o.status() == s).count();
+    }
 }

@@ -197,4 +197,65 @@ class CoffeeJavaTest {
         assertFalse(usrWithBaristaRole.canAccessBaristaPanel());
         assertTrue(bsrUser.canAccessBaristaPanel());
     }
+
+    @Test
+    void orderHistoryIsPerUserAndPersistsInJsonAcrossRestarts(@TempDir Path tempDir) throws Exception {
+        Path usersJson = tempDir.resolve("data").resolve("users.json");
+        Path ordersJson = tempDir.resolve("data").resolve("orders.json");
+
+        AuthService auth = new AuthService(new UserRepository(usersJson));
+        OrderRepository orderRepo = new OrderRepository(ordersJson);
+        OrderService orders = new OrderService(orderRepo, auth::currentUser);
+
+        // 1) Sabri (USR-1001) giriş yapıp özelleştirilmiş sipariş verir
+        User sabri = auth.login("sabri@coffeejava.app", "123456", false).user();
+        CoffeeConfig sabriCoffee = CoffeeConfig.of(MenuRepository.byId("mocha"))
+                .size(Size.LARGE)
+                .milk(MilkType.ALMOND)
+                .syrup(Syrup.HAZELNUT, 2)
+                .extra(Extra.CREAM, true)
+                .build();
+        Order sabriPlaced = orders.place(List.of(new CartItem(sabriCoffee, 2)), 390.0, "Coffee Java Pay / QR");
+        orders.advance(sabriPlaced); // PREPARING olarak diske kaydedilmeli
+
+        // 2) Yeni kayıt olan kullanıcı (USR-1002) başka kimsenin siparişini görmemeli
+        User yeni = auth.register("Merve Yıldız", "merve@ornek.com", "0500 333 44 55",
+                "secret123", "secret123", "Kadıköy Moda Şubesi").user();
+        orderRepo.ensureUser(yeni.id());
+        assertTrue(orders.customerOrders().isEmpty(), "Yeni kullanıcının geçmişi boş olmalı");
+
+        CoffeeConfig merveCoffee = CoffeeConfig.defaultFor(MenuRepository.byId("cappuccino"));
+        Order mervePlaced = orders.place(List.of(new CartItem(merveCoffee, 1)), 135.0, "Nakit (Kasada)");
+        orders.advance(mervePlaced);
+        orders.advance(mervePlaced);
+        orders.advance(mervePlaced); // DELIVERED
+
+        // 3) Uygulama kapatılıp yeniden açılmış gibi diskten sıfırdan yükle
+        AuthService restartedAuth = new AuthService(new UserRepository(usersJson));
+        OrderService restartedOrders = new OrderService(new OrderRepository(ordersJson), restartedAuth::currentUser);
+
+        restartedAuth.login("sabri@coffeejava.app", "123456", false);
+        List<Order> sabriHistory = restartedOrders.customerOrders();
+        assertTrue(sabriHistory.stream().allMatch(o -> "USR-1001".equals(o.userId())));
+        Order reloadedSabriOrder = sabriHistory.stream()
+                .filter(o -> o.number() == sabriPlaced.number())
+                .findFirst().orElseThrow();
+        assertEquals(OrderStatus.PREPARING, reloadedSabriOrder.status());
+        assertEquals(2, reloadedSabriOrder.items().get(0).quantity());
+        assertEquals(Size.LARGE, reloadedSabriOrder.items().get(0).config().size());
+        assertEquals(MilkType.ALMOND, reloadedSabriOrder.items().get(0).config().milk());
+        assertEquals(2, reloadedSabriOrder.items().get(0).config().pumps(Syrup.HAZELNUT));
+        assertTrue(reloadedSabriOrder.items().get(0).config().extras().contains(Extra.CREAM));
+
+        restartedAuth.login("merve@ornek.com", "secret123", false);
+        List<Order> merveHistory = restartedOrders.customerOrders();
+        assertEquals(1, merveHistory.size());
+        assertEquals("USR-1002", merveHistory.get(0).userId());
+        assertEquals(OrderStatus.DELIVERED, merveHistory.get(0).status());
+
+        restartedAuth.login("barista@coffeejava.app", "123456", false);
+        List<Order> basriHistory = restartedOrders.customerOrders();
+        assertTrue(basriHistory.stream().allMatch(o -> "BSR-1001".equals(o.userId())));
+        assertFalse(basriHistory.stream().anyMatch(o -> o.number() == sabriPlaced.number()));
+    }
 }

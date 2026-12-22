@@ -31,8 +31,9 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
     private final JLabel points = UI.label("", 26, Font.BOLD, ACCENT);
     private final JLabel reward = UI.muted("");
     private final JProgressBar progress = new JProgressBar(0, User.REWARD_THRESHOLD);
+    private final JLabel countLabel = UI.muted("");
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"No", "Ürünler", "Tutar", "Ödeme", "Durum", "Saat"}, 0) {
+            new String[]{"No", "Ürünler", "Şube", "Tutar", "Ödeme", "Durum", "Tarih"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
 
@@ -87,14 +88,19 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
         RoundedPanel hist = new RoundedPanel(new BorderLayout(0, 10), SURFACE, 18);
         hist.setBorderColor(BORDER);
         hist.setBorder(UI.pad(16, 18, 16, 18));
-        hist.add(UI.label("Sipariş Geçmişi", 15, Font.BOLD, TEXT), BorderLayout.NORTH);
+        JPanel histHead = UI.transparent(new BorderLayout());
+        histHead.add(UI.label("Kişisel Sipariş Geçmişi", 15, Font.BOLD, TEXT), BorderLayout.WEST);
+        histHead.add(countLabel, BorderLayout.EAST);
+        hist.add(histHead, BorderLayout.NORTH);
         JTable table = new JTable(model);
         table.setRowHeight(34);
         table.setShowVerticalLines(false);
         table.setFillsViewportHeight(true);
         table.setBackground(SURFACE);
-        table.getColumnModel().getColumn(0).setMaxWidth(70);
-        table.getColumnModel().getColumn(1).setPreferredWidth(380);
+        table.getColumnModel().getColumn(0).setMaxWidth(72);
+        table.getColumnModel().getColumn(1).setPreferredWidth(320);
+        table.getColumnModel().getColumn(2).setPreferredWidth(165);
+        table.getColumnModel().getColumn(6).setPreferredWidth(125);
         JScrollPane sp = new JScrollPane(table);
         sp.setBorder(BorderFactory.createLineBorder(BORDER));
         sp.getViewport().setBackground(SURFACE);
@@ -158,6 +164,7 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
             points.setText("0 ★");
             progress.setValue(0);
             reward.setText("");
+            countLabel.setText("");
             model.setRowCount(0);
             return;
         }
@@ -174,9 +181,12 @@ public class ProfilePage extends JPanel implements MainFrame.Refreshable {
         reward.setText("Ücretsiz kahveye " + toNext + " puan kaldı");
 
         model.setRowCount(0);
-        DateTimeFormatter f = DateTimeFormatter.ofPattern("HH:mm");
-        for (Order o : OrderService.get().customerOrders()) {
-            model.addRow(new Object[]{"#" + o.number(), o.productNames(), Theme.money(o.total()),
+        var myOrders = OrderService.get().customerOrders();
+        countLabel.setText("Toplam " + myOrders.size() + " sipariş  •  data/orders.json");
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+        for (Order o : myOrders) {
+            String branch = (o.branch() == null || o.branch().isBlank()) ? "-" : o.branch();
+            model.addRow(new Object[]{"#" + o.number(), o.detailedItems(), branch, Theme.money(o.total()),
                     o.paymentName(), o.status().label(), o.createdAt().format(f)});
         }
     }

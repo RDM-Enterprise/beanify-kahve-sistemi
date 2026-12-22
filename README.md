@@ -30,7 +30,7 @@ Java 21, **Swing** ve **FlatLaf** kullanılarak geliştirilmiş modern koyu tema
    - 4 adımlı canlı durum göstergesi (*Sipariş Alındı → Hazırlanıyor → Hazır Bekliyor → Teslim Edildi*) ve sipariş numarası rozeti
    - Aktif barista sipariş kuyruğu, tahmini süre ve durum ilerletme butonları + otomatik barista simülasyonu
 5. **Profilim & Ayarlar**
-   - Sadakat puanı ilerleme çubuğu, `data/users.json` üzerine anlık kaydedilen **Bilgilerimi Düzenle** penceresi ve kullanıcıya özel sipariş geçmişi tablosu
+   - Sadakat puanı ilerleme çubuğu, `data/users.json` üzerine anlık kaydedilen **Bilgilerimi Düzenle** penceresi ve `data/orders.json` dosyasında kullanıcı koduna göre kalıcı tutulan **Kişisel Sipariş Geçmişi** tablosu
    - Şube, bildirim ve barista simülasyon hızı ayarları
 
 ## Kullanılan Tasarım Desenleri (Design Patterns)

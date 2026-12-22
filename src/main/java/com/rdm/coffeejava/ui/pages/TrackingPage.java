@@ -92,9 +92,10 @@ public class TrackingPage extends JPanel implements MainFrame.Refreshable {
                 sb.append("• ").append(i.quantity()).append("x <b>").append(i.config().item().name()).append("</b> ")
                         .append(String.join(", ", i.beverage().tags())).append("<br>");
             }
+            String branchText = (o.branch() == null || o.branch().isBlank()) ? AppSettings.get().branch() : o.branch();
             sb.append("<font color='").append(hex(MUTED)).append("'>")
-                    .append(AppSettings.get().branch()).append("  •  ").append(o.paymentName()).append("  •  ")
-                    .append(o.createdAt().format(DateTimeFormatter.ofPattern("HH:mm"))).append("  •  Toplam ")
+                    .append(branchText).append("  •  ").append(o.paymentName()).append("  •  ")
+                    .append(o.createdAt().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))).append("  •  Toplam ")
                     .append(Theme.money(o.total())).append("</font></html>");
             UI.addRow(content, UI.label(sb.toString(), 12.5f, Font.PLAIN, TEXT), 0);
             top.add(content, BorderLayout.CENTER);
